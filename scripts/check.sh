@@ -13,6 +13,7 @@ run python -m app.evals.grounding
 run python -m app.evals.safety
 run python -m app.evals.scope
 run python -m app.evals.classify
+run python -m app.evals.timetable
 run python -m app.evals.retrieval
 run python -m app.evals.roadblocks
 run python -m app.evals.pipeline

@@ -23,6 +23,7 @@ from app.api import (
     plans,
     reviews,
     roadblocks,
+    timetable,
     ui,
     usage,
 )
@@ -74,6 +75,7 @@ def create_app() -> FastAPI:
     app.include_router(intake.obstacles_router)
     app.include_router(intake_constraints.router)
     app.include_router(intake_life_model.router)
+    app.include_router(timetable.router)
     app.include_router(classify.router)
     app.include_router(ui.router)
     app.mount("/ui", StaticFiles(directory=ui.UI_DIR), name="ui")
