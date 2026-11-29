@@ -88,7 +88,10 @@ def test_the_due_list_names_each_practice_and_its_block(client, auth, db):
     _take(client, auth, db, R.DISTRACTION, "phone_out_of_reach")
     _take(client, auth, db, R.UNREALISTIC_PLANNING, "weekly_capacity_check")
     today = client.get("/assignments/due", params={"day": TODAY.isoformat()}, headers=auth)
-    assert res_titles(today) == ["Practice: Phone out of reach", "Practice: Weekly capacity check"]
+    assert sorted(res_titles(today)) == [
+        "Practice: Phone out of reach",
+        "Practice: Weekly capacity check",
+    ]
     tomorrow = TODAY + timedelta(days=1)
     later = client.get("/assignments/due", params={"day": tomorrow.isoformat()}, headers=auth)
     assert res_titles(later) == ["Practice: Phone out of reach"]

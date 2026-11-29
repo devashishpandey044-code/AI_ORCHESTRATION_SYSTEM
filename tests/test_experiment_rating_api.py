@@ -12,6 +12,7 @@ from app.api.deps import get_current_user
 from app.db.checkin_models import CheckinOutcomeRow, CheckinRow
 from app.db.models import Base, ExperimentStatus, MethodExperiment
 from app.db.plan_models import Plan, PlanBlock, PlanTask
+from app.db.practice_models import PracticeAssignment
 from app.db.session import get_db
 from app.main import app
 
@@ -30,7 +31,15 @@ def api():
     engine = create_engine(
         "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
-    models = (Plan, PlanTask, PlanBlock, CheckinRow, CheckinOutcomeRow, MethodExperiment)
+    models = (
+        Plan,
+        PlanTask,
+        PlanBlock,
+        CheckinRow,
+        CheckinOutcomeRow,
+        MethodExperiment,
+        PracticeAssignment,
+    )
     Base.metadata.create_all(engine, tables=[m.__table__ for m in models])
     current = {"user": USER_A}
 
