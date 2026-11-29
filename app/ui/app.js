@@ -1263,7 +1263,7 @@ function bars(weeks, small) {
 }
 
 async function viewProgress(box) {
-  const s = await api("GET", "/stats/practices?today=" + isoToday() + "&weeks=12");
+  const s = await api("GET", "/stats/practices" + "?today=" + isoToday() + "&weeks=12");
   put(box, h("h2", {}, "Progress"),
     h("p", {}, "How your practices are going, counted only on the days each one was due."));
   if (!s.practices.length) {
