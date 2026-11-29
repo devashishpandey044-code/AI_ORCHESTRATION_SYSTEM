@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0 - 2026-11-29
+
+- Weeks 7-9: intake questions, problems with model sorting, 24 practices with pacing rules,
+  practices placed into the daily plan, logging with streaks, and a Progress tab with charts.
+- Hardening: sign-in rate limits and lockout, dependency audit, Docker build and migration
+  round-trip in CI, a practised restore drill, and a readiness doc.
+
 ## v0.5.0 - Check-ins and the weekly review
 
 - Added check-ins: per planned task, done, partial or skipped, with minutes, a reason for a miss, energy and a note. Everything is validated, and bad combinations are rejected.

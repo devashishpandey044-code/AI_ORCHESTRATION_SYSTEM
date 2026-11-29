@@ -161,8 +161,8 @@ Stated plainly, because each one is a choice rather than an oversight:
   meaning, until a real embedding model is plugged in.
 - Pauses are not dated, so a paused practice counts only the days it was logged.
 - Sign-in limits are counted in memory, which suits the demo's single process; more
-  instances would need a shared store such as Redis. Monitoring and restore drills are
-  tracked separately.
+  instances would need a shared store such as Redis. What is and is not hardened is in
+  `docs/readiness.md`.
 
 ## Working on it
 
@@ -172,5 +172,6 @@ Stated plainly, because each one is a choice rather than an oversight:
 - `bash scripts/doctor.sh` shows if your copy is behind GitHub or on the wrong branch.
 - In a new Codespace, run `bash scripts/setup-git.sh` once.
 
-Design decisions are recorded in `docs/decisions.md`, deployment in `docs/deploy.md`, and the
-history in `CHANGELOG.md`.
+Design decisions are recorded in `docs/decisions.md`, deployment in `docs/deploy.md`, what is
+hardened in `docs/readiness.md`, the restore drill in `docs/restore-drill.md`, and the history in
+`CHANGELOG.md`.
