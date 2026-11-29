@@ -13,8 +13,9 @@ from sqlalchemy.orm import Session
 
 from app.db.intake_models import IntakeAnswer, Obstacle
 from app.intake import questions
-from app.intake.types import ObstacleStatus
+from app.intake.types import CLOSED_STATUSES, ObstacleStatus
 from app.schemas.intake import IntakeProgress
+from app.services.practice_assignments import close_for_obstacle, delete_for_obstacle
 
 # Nobody works on more than a handful of problems at once. The cap is high enough that
 # an honest user never meets it and low enough that the list cannot be used as storage.
@@ -124,6 +125,8 @@ def update_obstacle(
     if status is not None:
         obstacle.status = status
         obstacle.resolved_at = datetime.now(UTC) if status is ObstacleStatus.RESOLVED else None
+        if status in CLOSED_STATUSES:
+            close_for_obstacle(db, obstacle.id, resolved=status is ObstacleStatus.RESOLVED)
     db.commit()
     db.refresh(obstacle)
     return obstacle
@@ -131,5 +134,6 @@ def update_obstacle(
 
 def delete_obstacle(db: Session, obstacle: Obstacle) -> None:
     """Remove a problem entirely. Deleting is the user's own data to do, out of scope or not."""
+    delete_for_obstacle(db, obstacle.id)
     db.delete(obstacle)
     db.commit()

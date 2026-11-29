@@ -232,5 +232,6 @@ class MethodExperiment(Base):
 from app.db import (  # noqa: E402
     checkin_models,  # noqa: F401
     intake_models,  # noqa: F401
+    practice_models,  # noqa: F401
     plan_models,  # noqa: F401
 )
