@@ -175,6 +175,7 @@ const TITLES = {
   setup: "Setup",
   plan: "Today",
   practices: "Practices",
+  progress: "Progress",
   checkin: "Check-in",
   review: "Weekly review",
   methods: "Methods",
@@ -201,6 +202,7 @@ function show(view) {
     setup: viewSetup,
     plan: viewPlan,
     practices: viewPractices,
+    progress: viewProgress,
     checkin: viewCheckin,
     review: viewReview,
     methods: viewMethods,
@@ -1195,6 +1197,115 @@ async function viewPractices(box) {
     finished.length ? [h("h3", {}, "Finished"), h("ul", { class: "finished" }, finished.map((r) =>
       h("li", {}, h("strong", {}, r.practice ? r.practice.title : r.practice_slug), " — " +
         r.status + (r.ended_on ? " " + r.ended_on : "")))) ] : null);
+}
+
+// ---- Progress: the motivation charts, drawn as plain elements sized by code ----
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function shortDate(iso) {
+  const [, m, d] = iso.split("-").map(Number);
+  return d + " " + MONTHS[m - 1];
+}
+
+function percent(rate) {
+  return rate == null ? "–" : Math.round(rate * 100) + "%";
+}
+
+function tile(value, text, extra) {
+  return h("div", { class: "tile" }, h("strong", {}, value), h("span", {}, text),
+    extra ? h("span", { class: "muted" }, extra) : null);
+}
+
+function heatLevel(cell) {
+  if (!cell || cell.due === 0) return "none";
+  const rate = cell.done / cell.due;
+  if (rate === 0) return "l0";
+  if (rate < 0.5) return "l1";
+  if (rate < 1) return "l2";
+  return "l3";
+}
+
+// Columns are weeks, rows are Monday to Sunday, like a contribution graph.
+function heatmap(days) {
+  const weeks = [];
+  for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7));
+  const grid = h("div", { class: "heat", role: "img",
+    "aria-label": days.filter((d) => d.due && d.done === d.due).length +
+      " days with every due practice done" });
+  grid.append(h("div", { class: "heat-days" },
+    ["M", "", "W", "", "F", "", "S"].map((d) => h("span", {}, d))));
+  for (const week of weeks) {
+    grid.append(h("div", { class: "heat-week" }, week.map((c) =>
+      h("span", { class: "heat-cell " + heatLevel(c),
+        title: shortDate(c.day) + ": " + (c.due ? c.done + " of " + c.due + " done" : "nothing due") }))));
+  }
+  return h("div", {}, grid,
+    h("div", { class: "legend" }, h("span", { class: "muted" }, "less"),
+      ["l0", "l1", "l2", "l3"].map((l) => h("span", { class: "heat-cell " + l })),
+      h("span", { class: "muted" }, "more")));
+}
+
+function bars(weeks, small) {
+  const chart = h("div", { class: small ? "bars small" : "bars", role: "img",
+    "aria-label": "Weekly done rate: " + weeks.map((w) => percent(w.rate)).join(", ") });
+  weeks.forEach((w, i) => {
+    const fill = h("span", { class: "bar-fill" + (w.rate == null ? " empty" : "") });
+    // Sizing through the style object is allowed by the page's content-security policy.
+    fill.style.height = (w.rate == null ? 0 : Math.max(w.rate * 100, 2)) + "%";
+    chart.append(h("div", { class: "bar", title: shortDate(w.week_start) + ": " +
+      (w.due ? w.done + " of " + w.due + " done" : "nothing due") },
+    h("div", { class: "bar-track" }, fill),
+    small ? null : h("span", { class: "bar-label" + (i % 2 ? " odd" : "") },
+      shortDate(w.week_start))));
+  });
+  return chart;
+}
+
+async function viewProgress(box) {
+  const s = await api("GET", "/stats/practices?today=" + isoToday() + "&weeks=12");
+  put(box, h("h2", {}, "Progress"),
+    h("p", {}, "How your practices are going, counted only on the days each one was due."));
+  if (!s.practices.length) {
+    put(box, h("section", { class: "card" },
+      h("p", {}, "Nothing to show yet. Start a practice and log a few days, and your " +
+        "progress appears here."),
+      h("button", { onclick: () => show("practices") }, "Go to practices")));
+    return;
+  }
+  const sum = s.summary;
+  const change = sum.this_week.rate != null && sum.last_week.rate != null
+    ? Math.round((sum.this_week.rate - sum.last_week.rate) * 100) : null;
+  put(box,
+    h("div", { class: "tiles" },
+      tile(percent(sum.this_week.rate), "done this week",
+        change == null ? null : (change >= 0 ? "+" : "") + change + " vs last week"),
+      tile(String(sum.full_days_streak), sum.full_days_streak === 1 ? "full day in a row"
+        : "full days in a row", "every due practice done"),
+      tile(String(sum.completed), sum.completed === 1 ? "practice stuck" : "practices stuck"),
+      tile(String(sum.done_total), "done in total",
+        sum.best_week ? "best week " + percent(sum.best_week.rate) : null)),
+    h("section", { class: "card" }, h("h3", {}, "Consistency, last 12 weeks"), heatmap(s.days)),
+    h("section", { class: "card" }, h("h3", {}, "Done rate by week"), bars(s.weeks, false)),
+    h("h3", {}, "By practice"),
+    s.practices.map((p) => h("section", { class: "card practice-stat" },
+      h("div", { class: "option-head" }, h("strong", {}, p.title),
+        h("span", { class: "badge" + (p.status === "completed" ? " status active" : "") },
+          label(p.status))),
+      bars(p.weeks, true),
+      h("p", { class: "muted" }, "Done " + p.done_total + " of " + p.due_total + " due days" +
+        (p.streak ? " · streak " + p.streak : "")))),
+    h("h3", {}, "By problem"),
+    s.problems.map((pr) => {
+      const mine = s.practices.filter((p) => pr.assignment_ids.includes(p.assignment_id));
+      return h("section", { class: "card" },
+        h("p", { class: "said" }, pr.text || "A problem you have since deleted"),
+        h("p", { class: "muted" }, mine.length + (mine.length === 1 ? " practice" : " practices") +
+          " tried · " + pr.completed + " stuck · done " + pr.done_total + " of " +
+          pr.due_total + " due days"),
+        h("ul", { class: "finished" }, mine.map((p) => h("li", {}, p.title + " — " +
+          label(p.status)))));
+    }));
 }
 
 // New accounts land on the intake; anyone who has finished it lands on today's plan.
