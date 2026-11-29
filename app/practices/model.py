@@ -43,6 +43,13 @@ class Level(enum.IntEnum):
     STEP_UP = 2  # offered only after its starter has become routine
 
 
+class LogStatus(enum.StrEnum):
+    """What the user logged for a practice on a day."""
+
+    DONE = "done"
+    SKIPPED = "skipped"
+
+
 class CatalogueError(ValueError):
     """The catalogue breaks a rule. The message names every practice that does."""
 
