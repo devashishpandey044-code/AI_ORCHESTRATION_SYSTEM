@@ -71,3 +71,11 @@ def db(engine):
     session = sessionmaker(bind=engine, expire_on_commit=False, autoflush=False)()
     yield session
     session.close()
+
+
+@pytest.fixture(autouse=True)
+def _sign_in_limits_off(monkeypatch):
+    """Sign-in limits are tested in test_auth_limits_api.py; every other test runs without."""
+    from app.core import ratelimit
+
+    monkeypatch.setattr(ratelimit, "AUTH", ratelimit.AuthLimits.off())

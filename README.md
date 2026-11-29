@@ -143,6 +143,9 @@ The full, typed list is at `/docs`. The main areas:
 
 - Every query is scoped to the signed-in user; another user's data looks exactly like data that
   does not exist.
+- Sign-ups and sign-ins are rate-limited per address, and an email is locked for 15
+  minutes after 5 failed sign-ins whether or not it has an account, so the lock reveals
+  nothing about which emails are registered.
 - `GET /auth/me/export` returns everything stored about the user; `DELETE /auth/me` removes all
   of it, explicitly, table by table. A test fails if a new table is missing from either.
 - The crisis check stores nothing about what triggered it. It is a baseline, not a clinical
@@ -157,8 +160,9 @@ Stated plainly, because each one is a choice rather than an oversight:
 - Method retrieval uses a local lexical embedder behind an interface, so it matches words, not
   meaning, until a real embedding model is plugged in.
 - Pauses are not dated, so a paused practice counts only the days it was logged.
-- The demo is not run as a service for real users: hardening (rate limits, monitoring, restore
-  drills) is tracked separately.
+- Sign-in limits are counted in memory, which suits the demo's single process; more
+  instances would need a shared store such as Redis. Monitoring and restore drills are
+  tracked separately.
 
 ## Working on it
 

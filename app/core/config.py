@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     roadblock_daily_limit: int = 20
     max_active_experiments: int = 3
     max_users: int = Field(default=0, ge=0)  # 0 means no limit on sign-ups
+    # Proxies in front of the app that append to X-Forwarded-For (Render: 1, none: 0).
+    trusted_proxy_hops: int = Field(default=1, ge=0)
 
     @field_validator("database_url")
     @classmethod
