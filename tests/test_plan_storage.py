@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 from app.db.checkin_models import CheckinOutcomeRow, CheckinRow
 from app.db.models import Base, Goal, User
 from app.db.plan_models import Plan, PlanBlock, PlanTask
+from app.db.practice_models import PracticeAssignment
 from app.planning.fallback import PlanMode, plan_day
 from app.planning.intervals import Interval
 from app.planning.records import StoredPlanCorrupt
@@ -94,7 +95,16 @@ def make_row(session, model, **given):
 @pytest.fixture
 def session():
     engine = create_engine("sqlite://")
-    models = (User, Goal, Plan, PlanTask, PlanBlock, CheckinRow, CheckinOutcomeRow)
+    models = (
+        User,
+        Goal,
+        Plan,
+        PlanTask,
+        PlanBlock,
+        CheckinRow,
+        CheckinOutcomeRow,
+        PracticeAssignment,
+    )
     tables = [m.__table__ for m in models]
     Base.metadata.create_all(engine, tables=tables)
     with Session(engine) as db:
