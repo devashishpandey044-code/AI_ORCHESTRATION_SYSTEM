@@ -23,9 +23,7 @@ class PlanNotFoundForCheckin(CheckinError):
 
 
 def _plan(session: Session, user_id: Any, plan_date: date) -> Plan | None:
-    return session.scalar(
-        select(Plan).where(Plan.user_id == user_id, Plan.plan_date == plan_date)
-    )
+    return session.scalar(select(Plan).where(Plan.user_id == user_id, Plan.plan_date == plan_date))
 
 
 def _placed_minutes(session: Session, plan_id: Any) -> dict[str, int]:

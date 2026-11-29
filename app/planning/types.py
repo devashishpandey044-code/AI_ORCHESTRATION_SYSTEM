@@ -4,6 +4,7 @@ These are plain validated objects with no database or model involved. The
 scheduler (Day 3) consumes TaskSpec and DayContext and produces PlannedBlock
 lists; the validator (Day 4) checks those lists against the same rules.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field

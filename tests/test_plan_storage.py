@@ -206,8 +206,17 @@ def test_database_rejects_a_backwards_block(session):
     user = make_row(session, User)
     tasks, plan = build_plan()
     plan_id = save_day_plan(session, user.id, DAY, plan, tasks)
-    session.add(PlanBlock(plan_id=plan_id, position=99, kind="task", title="x",
-                          start_minute=100, end_minute=50, task_key="dsa"))
+    session.add(
+        PlanBlock(
+            plan_id=plan_id,
+            position=99,
+            kind="task",
+            title="x",
+            start_minute=100,
+            end_minute=50,
+            task_key="dsa",
+        )
+    )
     with pytest.raises(IntegrityError):
         session.flush()
     session.rollback()
@@ -217,9 +226,20 @@ def test_database_allows_one_plan_per_user_per_day(session):
     user = make_row(session, User)
     tasks, plan = build_plan()
     save_day_plan(session, user.id, DAY, plan, tasks)
-    session.add(Plan(user_id=user.id, plan_date=DAY, mode="full", reason="x", awake_start=0,
-                     awake_end=100, focus_capacity=0, max_focus_run=30, break_minutes=0,
-                     focus_minutes=0))
+    session.add(
+        Plan(
+            user_id=user.id,
+            plan_date=DAY,
+            mode="full",
+            reason="x",
+            awake_start=0,
+            awake_end=100,
+            focus_capacity=0,
+            max_focus_run=30,
+            break_minutes=0,
+            focus_minutes=0,
+        )
+    )
     with pytest.raises(IntegrityError):
         session.flush()
     session.rollback()

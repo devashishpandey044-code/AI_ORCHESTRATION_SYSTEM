@@ -27,8 +27,7 @@ from app.services.plans import delete_day_plan, delete_plans_for_user, save_day_
 D, P, S = TaskStatus.DONE, TaskStatus.PARTIAL, TaskStatus.SKIPPED
 DAY = date(2026, 11, 28)
 TABLES = [
-    t.__table__
-    for t in (User, Goal, Plan, PlanTask, PlanBlock, CheckinRow, CheckinOutcomeRow)
+    t.__table__ for t in (User, Goal, Plan, PlanTask, PlanBlock, CheckinRow, CheckinOutcomeRow)
 ]
 
 

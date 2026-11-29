@@ -33,8 +33,19 @@ def days(percent_done, count):
 
 @pytest.mark.parametrize(
     "delta,rating",
-    [(100, 5), (20, 5), (19, 4), (10, 4), (9, 3), (0, 3), (-9, 3), (-10, 2), (-19, 2),
-     (-20, 1), (-100, 1)],
+    [
+        (100, 5),
+        (20, 5),
+        (19, 4),
+        (10, 4),
+        (9, 3),
+        (0, 3),
+        (-9, 3),
+        (-10, 2),
+        (-19, 2),
+        (-20, 1),
+        (-100, 1),
+    ],
 )
 def test_rating_for_delta_edges(delta, rating):
     assert rating_for_delta(delta) == rating
@@ -102,8 +113,9 @@ def test_same_input_same_output():
 def test_schema_output():
     s = suggest_rating(days(90, 4), days(40, 5))
     eid = uuid.uuid4()
-    out = to_rating_out(eid, (date(2026, 11, 23), date(2026, 11, 28)),
-                        (date(2026, 11, 9), date(2026, 11, 22)), s)
+    out = to_rating_out(
+        eid, (date(2026, 11, 23), date(2026, 11, 28)), (date(2026, 11, 9), date(2026, 11, 22)), s
+    )
     data = out.model_dump(mode="json")
     assert data["experiment_id"] == str(eid) and data["rating"] == 5
     assert data["basis"] == "enough_data" and data["delta"] == 50

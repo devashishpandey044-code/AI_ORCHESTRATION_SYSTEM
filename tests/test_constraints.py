@@ -38,8 +38,13 @@ def test_fixed_commitment_requires_times_and_days(client, auth):
 
 def test_sleep_may_cross_midnight(client, auth):
     r = _create(
-        client, auth, title="Sleep", kind="sleep",
-        days_of_week=[0, 1, 2, 3, 4, 5, 6], start_time="23:00", end_time="07:00",
+        client,
+        auth,
+        title="Sleep",
+        kind="sleep",
+        days_of_week=[0, 1, 2, 3, 4, 5, 6],
+        start_time="23:00",
+        end_time="07:00",
     )
     assert r.status_code == 201
 
@@ -66,8 +71,18 @@ def test_invalid_day_rejected(client, auth):
 
 def test_max_minutes_bounds(client, auth):
     body = {"title": "x", "kind": "capacity_limit"}
-    assert client.post("/constraints", json=body | {"max_minutes_per_day": 0}, headers=auth).status_code == 422
-    assert client.post("/constraints", json=body | {"max_minutes_per_day": 1441}, headers=auth).status_code == 422
+    assert (
+        client.post(
+            "/constraints", json=body | {"max_minutes_per_day": 0}, headers=auth
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/constraints", json=body | {"max_minutes_per_day": 1441}, headers=auth
+        ).status_code
+        == 422
+    )
 
 
 def test_patch_revalidates_merged_state(client, auth):
@@ -88,12 +103,23 @@ def test_patch_revalidates_merged_state(client, auth):
 
 def test_patch_rejects_null_required_fields(client, auth):
     c = _create(client, auth).json()
-    assert client.patch(f"/constraints/{c['id']}", json={"title": None}, headers=auth).status_code == 422
+    assert (
+        client.patch(f"/constraints/{c['id']}", json={"title": None}, headers=auth).status_code
+        == 422
+    )
 
 
 def test_list_scoped_and_filterable(client, auth, other_auth):
     _create(client, auth, title="Class")
-    _create(client, auth, title="Sleep", kind="sleep", days_of_week=[0], start_time="23:00", end_time="07:00")
+    _create(
+        client,
+        auth,
+        title="Sleep",
+        kind="sleep",
+        days_of_week=[0],
+        start_time="23:00",
+        end_time="07:00",
+    )
     _create(client, other_auth, title="Bob's class")
 
     mine = client.get("/constraints", headers=auth).json()
@@ -107,7 +133,10 @@ def test_users_cannot_access_each_others_constraints(client, auth, other_auth):
     c = _create(client, auth).json()
     cid = c["id"]
     assert client.get(f"/constraints/{cid}", headers=other_auth).status_code == 404
-    assert client.patch(f"/constraints/{cid}", json={"title": "x"}, headers=other_auth).status_code == 404
+    assert (
+        client.patch(f"/constraints/{cid}", json={"title": "x"}, headers=other_auth).status_code
+        == 404
+    )
     assert client.delete(f"/constraints/{cid}", headers=other_auth).status_code == 404
     assert client.get(f"/constraints/{cid}", headers=auth).status_code == 200
 

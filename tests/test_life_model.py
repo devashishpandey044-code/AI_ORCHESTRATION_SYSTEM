@@ -24,13 +24,22 @@ def _count(engine, table):
 
 def _log(db, uid, **overrides):
     values = dict(
-        user_id=uid, purpose="p", provider="fake", model="m", prompt_version="v",
-        attempts=1, input_tokens=1, output_tokens=1, latency_ms=1.0, success=True,
+        user_id=uid,
+        purpose="p",
+        provider="fake",
+        model="m",
+        prompt_version="v",
+        attempts=1,
+        input_tokens=1,
+        output_tokens=1,
+        latency_ms=1.0,
+        success=True,
     )
     return record_llm_call(db, **(values | overrides))
 
 
 # ---- schema ----------------------------------------------------------------
+
 
 def test_schema_defaults():
     data = LifeModelData()
@@ -64,6 +73,7 @@ def test_item_rejects_unknown_provenance():
 
 
 # ---- versioned storage -----------------------------------------------------
+
 
 def test_versions_increment_and_current_is_latest(client, db, auth):
     uid = _user_id(client, auth)
@@ -132,6 +142,7 @@ def test_duplicate_version_rejected_by_database(client, db, auth):
 
 # ---- LLM call log ----------------------------------------------------------
 
+
 def test_record_llm_call_truncates_long_errors(client, db, auth):
     uid = _user_id(client, auth)
     row = _log(db, uid, success=False, error="x" * 900, attempts=2)
@@ -160,6 +171,7 @@ def test_llm_call_table_stores_no_prompt_or_response_text():
 
 
 # ---- account export and deletion cover the new tables ----------------------
+
 
 def test_export_includes_life_model_versions(client, db, auth):
     uid = _user_id(client, auth)

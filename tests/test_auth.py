@@ -48,7 +48,9 @@ def test_login_success_and_case_insensitive_email(client):
 
 def test_login_wrong_password(client):
     _register(client)
-    r = client.post("/auth/login", json={"email": "alice@example.com", "password": "wrong-password"})
+    r = client.post(
+        "/auth/login", json={"email": "alice@example.com", "password": "wrong-password"}
+    )
     assert r.status_code == 401
 
 

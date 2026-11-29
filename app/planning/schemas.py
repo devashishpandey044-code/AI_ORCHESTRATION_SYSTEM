@@ -3,6 +3,7 @@
 Pydantic checks the request at the edge. to_domain() then builds the planner's own validated
 objects, so a request the planner would reject is turned into a normal 422 before any work is done.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -174,9 +175,7 @@ def to_response(plan_date: date, plan: DayPlan) -> PlanOut:
             UnplacedOut(key=item.task_key, reason=item.reason.value, message=item.message)
             for item in plan.schedule.unplaced
         ],
-        dropped=[
-            DroppedOut(key=item.task_key, reason=item.reason.value) for item in plan.dropped
-        ],
+        dropped=[DroppedOut(key=item.task_key, reason=item.reason.value) for item in plan.dropped],
         trimmed=[
             TrimmedOut(
                 key=item.task_key,

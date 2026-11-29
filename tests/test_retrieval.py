@@ -14,7 +14,9 @@ from app.retrieval.retriever import (
 from app.retrieval.store import InMemoryVectorStore
 
 
-def make_method(slug, targets, words="general technique for everyday work", evidence="practitioner"):
+def make_method(
+    slug, targets, words="general technique for everyday work", evidence="practitioner"
+):
     sources = ["Test, T. (2020). A fixture source. Journal, 1(1), 1-2."]
     return Method.model_validate(
         {
@@ -50,6 +52,7 @@ def build(methods):
 
 
 # ---- embedder --------------------------------------------------------------
+
 
 def test_embedding_is_deterministic_and_normalized():
     embedder = HashingEmbedder()
@@ -91,6 +94,7 @@ def test_embed_many_preserves_order():
 
 # ---- in-memory store -------------------------------------------------------
 
+
 def test_in_memory_store_upsert_search_delete():
     store = InMemoryVectorStore()
     embedder = HashingEmbedder()
@@ -117,6 +121,7 @@ def test_search_respects_allowed_and_k():
 
 # ---- indexing --------------------------------------------------------------
 
+
 def test_index_adds_then_is_idempotent():
     library = [make_method("aaa_method", [R.DISTRACTION]), make_method("bbb_method", [R.AVOIDANCE])]
     embedder, store = HashingEmbedder(), InMemoryVectorStore()
@@ -137,6 +142,7 @@ def test_index_updates_changed_content_and_removes_deleted():
 
 
 # ---- retrieval -------------------------------------------------------------
+
 
 def test_retrieval_only_returns_methods_for_the_given_roadblocks():
     library = [
@@ -196,7 +202,11 @@ def test_k_limits_results_and_must_be_positive():
     library = [make_method(f"method_{n}", [R.DISTRACTION]) for n in ("aaa", "bbb", "ccc", "ddd")]
     embedder, store = build(library)
     kwargs = dict(
-        roadblocks=[R.DISTRACTION], situation="work", embedder=embedder, store=store, library=library
+        roadblocks=[R.DISTRACTION],
+        situation="work",
+        embedder=embedder,
+        store=store,
+        library=library,
     )
     assert len(retrieve_methods(k=2, **kwargs)) == 2
     with pytest.raises(ValueError):

@@ -1,6 +1,6 @@
 """Print library coverage.
 
-    python -m app.methods.report
+python -m app.methods.report
 """
 
 from collections import Counter

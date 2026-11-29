@@ -69,8 +69,15 @@ SC = SuggestionCode
 def _golden_days():
     """(name, planned, outcomes, expected adherence, counted, overrun, unreported)."""
     return [
-        ("all done", {"a": 30, "b": 60}, [_outcome("a", D, 30), _outcome("b", D, 60)],
-         100, 90, 0, ()),
+        (
+            "all done",
+            {"a": 30, "b": 60},
+            [_outcome("a", D, 30), _outcome("b", D, 60)],
+            100,
+            90,
+            0,
+            (),
+        ),
         ("partial", {"a": 60}, [_outcome("a", P, 20, I_)], 33, 20, 0, ()),
         ("skipped", {"a": 30}, [_outcome("a", S, 0, T)], 0, 0, 0, ()),
         ("overrun is capped", {"a": 30}, [_outcome("a", D, 50)], 100, 30, 20, ()),
@@ -78,9 +85,15 @@ def _golden_days():
         ("empty check-in", {"a": 30}, [], 0, 0, 0, ("a",)),
         ("empty plan", {}, [], None, 0, 0, ()),
         ("rounds half up", {"a": 80}, [_outcome("a", P, 10, E)], 13, 10, 0, ()),
-        ("mixed day", {"a": 30, "b": 60, "c": 30},
-         [_outcome("a", D, 30), _outcome("b", P, 20, I_), _outcome("c", S, 0, T)],
-         42, 50, 0, ()),
+        (
+            "mixed day",
+            {"a": 30, "b": 60, "c": 30},
+            [_outcome("a", D, 30), _outcome("b", P, 20, I_), _outcome("c", S, 0, T)],
+            42,
+            50,
+            0,
+            (),
+        ),
     ]
 
 
@@ -115,10 +128,8 @@ def _tampered_rows():
         ("unknown status", CheckinRows(None, "", (OutcomeRow("a", "finished", 10, None),))),
         ("unknown reason", CheckinRows(None, "", (OutcomeRow("a", "partial", 10, "lazy"),))),
         ("done with zero minutes", CheckinRows(None, "", (OutcomeRow("a", "done", 0, None),))),
-        ("skipped with minutes",
-         CheckinRows(None, "", (OutcomeRow("a", "skipped", 5, "other"),))),
-        ("skipped without reason",
-         CheckinRows(None, "", (OutcomeRow("a", "skipped", 0, None),))),
+        ("skipped with minutes", CheckinRows(None, "", (OutcomeRow("a", "skipped", 5, "other"),))),
+        ("skipped without reason", CheckinRows(None, "", (OutcomeRow("a", "skipped", 0, None),))),
         ("done with a reason", CheckinRows(None, "", (OutcomeRow("a", "done", 10, "other"),))),
         ("minutes above a day", CheckinRows(None, "", (OutcomeRow("a", "done", 5000, None),))),
         ("task reported twice", CheckinRows(None, "", (ok, ok))),
@@ -241,8 +252,12 @@ def run() -> EvalResult:
     right = 0
     for name, planned, outcomes, adherence, counted, overrun, unreported in _golden_days():
         report = compare_day(planned, Checkin(tuple(outcomes)))
-        got = (report.adherence_percent, report.counted_minutes, report.overrun_minutes,
-               report.unreported)
+        got = (
+            report.adherence_percent,
+            report.counted_minutes,
+            report.overrun_minutes,
+            report.unreported,
+        )
         if got == (adherence, counted, overrun, unreported):
             right += 1
         else:

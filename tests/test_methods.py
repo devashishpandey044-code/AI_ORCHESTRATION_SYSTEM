@@ -39,6 +39,7 @@ def valid_raw(**overrides):
 
 # ---- schema ----------------------------------------------------------------
 
+
 def test_valid_method_passes():
     method = Method.model_validate(valid_raw())
     assert method.slug == "example_method"
@@ -123,6 +124,7 @@ def test_duration_bounds():
 
 # ---- the real library ------------------------------------------------------
 
+
 def test_library_loads_and_has_enough_methods():
     assert len(get_library()) >= 8
 
@@ -165,6 +167,7 @@ def test_get_method_and_methods_for():
 
 # ---- loader errors ---------------------------------------------------------
 
+
 def test_invalid_yaml_reports_the_filename(tmp_path):
     (tmp_path / "broken.yaml").write_text("slug: [unclosed\n", encoding="utf-8")
     with pytest.raises(LibraryError, match="broken.yaml"):
@@ -185,6 +188,7 @@ def test_empty_file_is_rejected(tmp_path):
 
 
 # ---- report ----------------------------------------------------------------
+
 
 def test_report_prints_coverage(capsys):
     assert report_main() == 0

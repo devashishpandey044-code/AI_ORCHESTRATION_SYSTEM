@@ -77,6 +77,7 @@ def use_llm():
 
 # ---- propose ---------------------------------------------------------------
 
+
 def test_propose_requires_auth(client):
     r = client.post("/onboarding/propose", json={"text": TEXT})
     assert r.status_code == 401
@@ -100,9 +101,7 @@ def test_grounded_items_stay_stated(client, auth, use_llm):
 
 
 def test_invented_item_is_downgraded_to_a_guess(client, auth, use_llm):
-    invented = [
-        {"text": "Become a doctor", "provenance": "stated", "evidence": "become a doctor"}
-    ]
+    invented = [{"text": "Become a doctor", "provenance": "stated", "evidence": "become a doctor"}]
     use_llm(FakeProvider([_good(vision=invented)]))
     body = _propose(client, auth).json()
     item = body["proposal"]["vision"][0]
@@ -218,6 +217,7 @@ def test_daily_limit_is_per_user(client, auth, other_auth, use_llm, monkeypatch)
 
 
 # ---- confirm and read ------------------------------------------------------
+
 
 def test_confirm_saves_version_one_and_it_can_be_read(client, auth):
     r = _confirm(client, auth)

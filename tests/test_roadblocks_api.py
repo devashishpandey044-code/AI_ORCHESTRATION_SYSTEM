@@ -57,7 +57,9 @@ def test_needs_text_or_execution(client, auth):
 
 def test_text_only_detects_and_logs_the_call(client, db, auth, use_llm):
     use_llm(
-        FakeProvider([_model({"roadblock": "distraction", "quote": "My phone keeps distracting me"})])
+        FakeProvider(
+            [_model({"roadblock": "distraction", "quote": "My phone keeps distracting me"})]
+        )
     )
     r = _detect(client, auth, text=TEXT)
     assert r.status_code == 200

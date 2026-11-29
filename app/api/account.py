@@ -6,11 +6,13 @@ from sqlalchemy import delete, select
 from app.api.deps import CurrentUser, DbSession
 from app.db.intake_models import IntakeAnswer, Obstacle
 from app.db.models import Goal, LifeModelVersion, LLMCall, MethodExperiment, ScheduleConstraint
+from app.db.practice_models import PracticeAssignment
 from app.schemas.account import UserExport
 from app.schemas.constraint import ConstraintOut
 from app.schemas.goal import GoalOut
 from app.schemas.intake import IntakeAnswerOut, ObstacleOut
 from app.schemas.life_model import LifeModelVersionOut
+from app.schemas.practice import AssignmentRecord
 from app.schemas.user import UserOut
 from app.services.checkins import delete_checkins_for_user, export_checkins_for_user
 from app.services.methods import experiment_to_out
@@ -49,6 +51,11 @@ def export_my_data(user: CurrentUser, db: DbSession) -> UserExport:
         .where(Obstacle.user_id == user.id)
         .order_by(Obstacle.created_at, Obstacle.id)
     )
+    assignments = db.scalars(
+        select(PracticeAssignment)
+        .where(PracticeAssignment.user_id == user.id)
+        .order_by(PracticeAssignment.created_at, PracticeAssignment.id)
+    )
     return UserExport(
         exported_at=datetime.now(UTC),
         user=UserOut.model_validate(user),
@@ -58,6 +65,7 @@ def export_my_data(user: CurrentUser, db: DbSession) -> UserExport:
         method_experiments=[experiment_to_out(e) for e in experiments],
         intake_answers=[IntakeAnswerOut.model_validate(a) for a in answers],
         obstacles=[ObstacleOut.model_validate(o) for o in obstacles],
+        practice_assignments=[AssignmentRecord.model_validate(a) for a in assignments],
         plans=export_plans_for_user(db, user.id),
         checkins=export_checkins_for_user(db, user.id),
     )
@@ -74,6 +82,7 @@ def delete_my_account(user: CurrentUser, db: DbSession) -> Response:
     db.execute(delete(LifeModelVersion).where(LifeModelVersion.user_id == user.id))
     db.execute(delete(MethodExperiment).where(MethodExperiment.user_id == user.id))
     db.execute(delete(IntakeAnswer).where(IntakeAnswer.user_id == user.id))
+    db.execute(delete(PracticeAssignment).where(PracticeAssignment.user_id == user.id))
     db.execute(delete(Obstacle).where(Obstacle.user_id == user.id))
     db.execute(delete(LLMCall).where(LLMCall.user_id == user.id))
     db.delete(user)

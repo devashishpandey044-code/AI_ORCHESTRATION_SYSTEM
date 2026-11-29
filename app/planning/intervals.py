@@ -5,6 +5,7 @@ merge busy time, subtract it from a window, and list the free gaps.
 Intervals are half open: [start, end). Two intervals that only touch
 (one ends where the next starts) do not overlap.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass

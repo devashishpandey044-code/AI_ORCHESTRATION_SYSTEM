@@ -78,7 +78,9 @@ def test_pg_retrieval_matches_in_memory(store):
         ([R.DISTRACTION], "my phone keeps buzzing while I study"),
         ([R.AVOIDANCE, R.UNCLEAR_NEXT_STEP], "the project feels huge and I cannot begin"),
     ):
-        kwargs = dict(roadblocks=roadblocks, situation=situation, embedder=embedder, library=library)
+        kwargs = dict(
+            roadblocks=roadblocks, situation=situation, embedder=embedder, library=library
+        )
         from_pg = {r.slug for r in retrieve_methods(store=store, **kwargs)}
         from_memory = {r.slug for r in retrieve_methods(store=memory, **kwargs)}
         assert from_pg == from_memory

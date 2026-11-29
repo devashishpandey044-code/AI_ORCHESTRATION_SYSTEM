@@ -26,6 +26,7 @@ def _count(engine, table):
 
 # ---- edit ------------------------------------------------------------------
 
+
 def test_edit_requires_auth(client):
     assert client.put("/life-model", json={"data": {}}).status_code == 401
 
@@ -93,6 +94,7 @@ def test_confirm_conflict_returns_409(client, auth, monkeypatch):
 
 # ---- history ---------------------------------------------------------------
 
+
 def test_list_versions_newest_first_without_data(client, auth):
     _seed(client, auth)
     _edit(client, auth, {"current_situation": "A"})
@@ -132,6 +134,7 @@ def test_version_number_bounds(client, auth, number):
 
 
 # ---- restore ---------------------------------------------------------------
+
 
 def test_restore_creates_a_new_version_and_keeps_history(client, auth):
     _seed(client, auth)

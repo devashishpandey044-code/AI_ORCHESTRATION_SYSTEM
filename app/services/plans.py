@@ -3,6 +3,7 @@
 The conversion between a plan and its rows lives in app/planning/records.py (plain Python,
 fully tested without a database). This module only copies those rows in and out of the tables.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -50,9 +51,7 @@ def _require_own_goals(session: Session, user_id: Any, task_rows: tuple[dict, ..
 
 
 def _delete_plans(session: Session, plan_ids: list[Any]) -> int:
-    _ck_ids = list(
-        session.scalars(select(CheckinRow.id).where(CheckinRow.plan_id.in_(plan_ids)))
-    )
+    _ck_ids = list(session.scalars(select(CheckinRow.id).where(CheckinRow.plan_id.in_(plan_ids))))
     if _ck_ids:
         session.execute(
             sa_delete(CheckinOutcomeRow).where(CheckinOutcomeRow.checkin_id.in_(_ck_ids))

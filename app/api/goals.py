@@ -63,12 +63,11 @@ def list_goals(
     stmt = stmt.order_by(Goal.created_at, Goal.id).limit(limit).offset(offset)
     return list(db.scalars(stmt))
 
+
 @router.get("/tree", response_model=list[GoalTreeOut])
 def goal_tree(user: CurrentUser, db: DbSession) -> list[GoalTreeOut]:
     goals = list(
-        db.scalars(
-            select(Goal).where(Goal.user_id == user.id).order_by(Goal.created_at, Goal.id)
-        )
+        db.scalars(select(Goal).where(Goal.user_id == user.id).order_by(Goal.created_at, Goal.id))
     )
 
     nodes = {g.id: GoalTreeOut.model_validate(g) for g in goals}
