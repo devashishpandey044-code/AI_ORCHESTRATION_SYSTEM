@@ -174,6 +174,7 @@ const TITLES = {
   problems: "Problems",
   setup: "Setup",
   plan: "Today",
+  practices: "Practices",
   checkin: "Check-in",
   review: "Weekly review",
   methods: "Methods",
@@ -199,6 +200,7 @@ function show(view) {
     problems: viewProblems,
     setup: viewSetup,
     plan: viewPlan,
+    practices: viewPractices,
     checkin: viewCheckin,
     review: viewReview,
     methods: viewMethods,
@@ -643,7 +645,7 @@ function severityPicker(blank) {
     [1, 2, 3, 4, 5].map((n) => h("option", { value: String(n) }, names[n] || String(n))));
 }
 
-function obstacleCard(o) {
+function obstacleCard(o, held) {
   const err = h("div", {});
   const actions = h("div", { class: "actions" });
   const act = (text, cls, task) => {
@@ -702,6 +704,15 @@ function obstacleCard(o) {
   }
 
   const note = sortNotesById.get(o.id) || (o.status === "out_of_scope" ? OUT_OF_SCOPE_NOTE : null);
+  let practice = null;
+  if (o.status === "active") {
+    const current = held && held.get(o.id);
+    practice = current
+      ? h("p", { class: "note" }, "Practice: ", h("strong", {}, current.practice ? current.practice.title
+        : current.practice_slug), " (" + current.status + ") ",
+        h("button", { class: "link", onclick: () => show("practices") }, "Open practices"))
+      : practicePicker(o);
+  }
   return h("section", { class: "card obstacle " + o.status },
     h("p", { class: "said" }, o.text),
     h("div", { class: "meta" },
@@ -709,11 +720,18 @@ function obstacleCard(o) {
       o.roadblock_type ? h("span", { class: "badge type" }, label(o.roadblock_type)) : null,
       severity),
     note ? h("p", { class: o.status === "out_of_scope" ? "callout" : "note" }, note) : null,
-    actions, err);
+    practice, actions, err);
 }
 
 async function viewProblems(box) {
-  const [items, answers] = await Promise.all([api("GET", "/obstacles"), api("GET", "/intake/answers")]);
+  const [items, answers, assigned] = await Promise.all([
+    api("GET", "/obstacles"),
+    api("GET", "/intake/answers"),
+    api("GET", "/assignments"),
+  ]);
+  const held = new Map(assigned.filter((a) => a.status === "active" || a.status === "paused")
+    .map((a) => [a.obstacle_id, a]));
+  const card = (o) => obstacleCard(o, held);
   const seed = (answers.find((a) => a.question_key === "biggest_obstacle") || {}).value;
   const out = h("div", {});
   const add = async (text, severity) => {
@@ -751,9 +769,9 @@ async function viewProblems(box) {
       h("div", { class: "actions" }, severity, h("button", { type: "submit" }, "Add problem"))),
     out,
     h("h3", {}, "Open"),
-    open.length ? open.map(obstacleCard)
+    open.length ? open.map(card)
       : h("p", { class: "muted" }, items.length ? "Nothing open right now." : "Nothing on the list yet."),
-    closed.length ? [h("h3", {}, "Closed"), closed.map(obstacleCard)] : null,
+    closed.length ? [h("h3", {}, "Closed"), closed.map(card)] : null,
     h("button", { onclick: () => show("setup") }, "Next: check your setup"));
 }
 
@@ -944,6 +962,239 @@ async function viewSetup(box) {
     h("p", { class: "muted" }, "Goals, priorities and concerns, drafted from your written answers."),
     draft, profileOut,
     h("p", {}, h("button", { onclick: () => show("plan") }, "Done: plan my day")));
+}
+
+// ---- Practices: picking one for a problem, then doing it day by day ----
+
+const SLOT_LABEL = {
+  morning: "morning",
+  before_focus: "before focus work",
+  after_focus: "after focus work",
+  evening: "evening",
+  anytime: "any time",
+};
+
+function practiceMeta(p) {
+  return h("div", { class: "meta" },
+    h("span", { class: "badge" }, p.minutes + " min"),
+    h("span", { class: "badge" }, SLOT_LABEL[p.slot] || label(p.slot)),
+    p.cadence !== "daily" ? h("span", { class: "badge" }, label(p.cadence)) : null,
+    p.level === 2 ? h("span", { class: "badge type" }, "step-up") : null,
+    p.counts_as_focus ? h("span", { class: "badge" }, "counts as focus") : null,
+    h("span", { class: "badge evidence" }, label(p.evidence_level) + " evidence"));
+}
+
+function practiceCaveats(p) {
+  return [
+    p.escalation_note ? h("p", { class: "callout" }, p.escalation_note) : null,
+    p.contraindications && p.contraindications.length
+      ? h("details", {}, h("summary", {}, "Skip it if"),
+        h("ul", {}, p.contraindications.map((c) => h("li", {}, c))))
+      : null,
+  ];
+}
+
+// The practices that fit an active problem, shown on demand inside its card.
+function practicePicker(o) {
+  const box = h("div", { class: "picker" });
+  const err = h("div", {});
+  const open = h("button", { class: "secondary" }, "Pick a practice");
+  open.addEventListener("click", () => run(() => busy(open, "Loading...", async () => {
+    const options = await api("GET", "/obstacles/" + o.id + "/practices");
+    renderOptions(options, null);
+  }), err));
+
+  const start = (slug, button) => run(() => busy(button, "Starting...", async () => {
+    await api("POST", "/assignments", { obstacle_id: o.id, practice_slug: slug });
+    show("practices");
+  }), err);
+
+  const renderOptions = (options, suggestion) => {
+    const pickedSlug = suggestion && suggestion.practice ? suggestion.practice.slug : null;
+    const ordered = [...options].sort((a, b) =>
+      (b.practice.slug === pickedSlug) - (a.practice.slug === pickedSlug));
+    const anyAllowed = options.some((x) => x.allowed);
+    const suggest = h("button", { class: "secondary" }, "Suggest one");
+    suggest.addEventListener("click", () => run(() => busy(suggest, "Thinking...", async () => {
+      const res = await api("POST", "/obstacles/" + o.id + "/practices/suggest");
+      renderOptions(res.options, res);
+    }), err));
+    box.replaceChildren();
+    put(box,
+      suggestion ? h("div", { class: "suggestion" },
+        h("p", {}, suggestion.practice ? [h("strong", {}, "Suggested: "), suggestion.practice.title]
+          : h("strong", {}, "Nothing to suggest right now.")),
+        h("p", { class: "muted" }, suggestion.message),
+        suggestion.evidence ? h("p", { class: "quote" }, "You wrote: “" + suggestion.evidence + "”")
+          : null) : null,
+      options.length
+        ? h("ul", { class: "options" }, ordered.map(({ practice: p, allowed, message }) => {
+          const go = h("button", {}, "Start");
+          go.addEventListener("click", () => start(p.slug, go));
+          return h("li", { class: "option" + (allowed ? "" : " closed") +
+            (p.slug === pickedSlug ? " picked" : "") },
+            h("div", { class: "option-head" }, h("strong", {}, p.title), allowed ? go : null),
+            h("p", {}, p.action),
+            practiceMeta(p),
+            allowed ? null : h("p", { class: "muted" }, message));
+        }))
+        : h("p", { class: "muted" }, "No practice fits this problem."),
+      anyAllowed && !suggestion ? h("div", { class: "actions" }, suggest) : null);
+  };
+
+  put(box, h("div", { class: "actions" }, open));
+  return h("div", {}, box, err);
+}
+
+function dayStrip(days) {
+  const today = isoToday();
+  return h("div", { class: "strip", role: "img",
+    "aria-label": days.filter((d) => d.status === "done").length + " done in the last " +
+      days.length + " days" },
+  days.map((d) => {
+    const kind = !d.due ? "off" : d.status || (d.day === today ? "open" : "missed");
+    return h("span", { class: "cell " + kind, title: d.day + ": " + (d.due ? kind : "not due") });
+  }));
+}
+
+function practiceCard(row, dueToday) {
+  const card = h("section", { class: "card practice " + row.status });
+  const p = row.practice;
+  const today = isoToday();
+  const err = h("div", {});
+
+  const setStatus = (status, button) => run(() => busy(button, "Saving...", async () => {
+    await api("PATCH", "/assignments/" + row.id, { status });
+    show("practices");
+  }), err);
+
+  const render = (progress) => {
+    const last = progress && progress.days.length ? progress.days[progress.days.length - 1] : null;
+    const loggedToday = last && last.day === today ? last.status : null;
+    const actions = h("div", { class: "actions" });
+    const out = h("div", {});
+
+    if (dueToday && row.status === "active") {
+      const log = (status, reason, button) => run(() => busy(button, "Saving...", async () => {
+        const res = await api("PUT", "/assignments/" + row.id + "/logs/" + today,
+          { status, reason: reason || null });
+        if (res.safety) {
+          out.replaceChildren(safetyCard(res.safety, "This was not saved."));
+          return;
+        }
+        load();
+      }), err);
+      const done = h("button", {}, loggedToday === "done" ? "Done ✓" : "Done");
+      done.addEventListener("click", () => log("done", null, done));
+      const skip = h("button", { class: "quiet" }, loggedToday === "skipped" ? "Skipped" : "Skip");
+      skip.addEventListener("click", () => {
+        const why = h("input", { type: "text", maxlength: "200",
+          placeholder: "Why? (optional, only you see it)" });
+        const save = h("button", { class: "quiet" }, "Save skip");
+        save.addEventListener("click", () => log("skipped", why.value.trim(), save));
+        out.replaceChildren(h("div", { class: "actions" }, why, save));
+        why.focus();
+      });
+      actions.append(done, skip);
+      if (loggedToday) {
+        const undo = h("button", { class: "link" }, "Undo today");
+        undo.addEventListener("click", () => run(async () => {
+          await api("DELETE", "/assignments/" + row.id + "/logs/" + today);
+          load();
+        }, err));
+        actions.append(undo);
+      }
+    }
+    if (row.status === "active") {
+      const pause = h("button", { class: "quiet" }, "Pause");
+      pause.addEventListener("click", () => setStatus("paused", pause));
+      actions.append(pause);
+    }
+    if (row.status === "paused") {
+      const resume = h("button", { class: "secondary" }, "Resume");
+      resume.addEventListener("click", () => setStatus("active", resume));
+      actions.append(resume);
+    }
+    if (row.status === "active" || row.status === "paused") {
+      const drop = h("button", { class: "quiet" }, "Drop");
+      drop.addEventListener("click", () => {
+        if (!drop.dataset.armed) {
+          drop.dataset.armed = "1";
+          drop.textContent = "Tap again to drop";
+          return;
+        }
+        setStatus("dropped", drop);
+      });
+      actions.append(drop);
+    }
+
+    let stats = null;
+    if (progress) {
+      const streak = progress.streak === 1 ? "1 day" : progress.streak + " days";
+      stats = h("div", { class: "progress-block" },
+        dayStrip(progress.days),
+        h("p", { class: "muted" }, "Streak " + streak +
+          (progress.grace_used ? " (one missed day forgiven)" : "") + " · done " +
+          progress.done_in_window + " of " + progress.due_in_window + " due days recently"),
+        progress.ready && row.status === "active" ? h("div", { class: "callout ready" },
+          h("p", {}, progress.message),
+          (() => {
+            const b = h("button", {}, "Mark complete");
+            b.addEventListener("click", () => setStatus("completed", b));
+            return b;
+          })()) : null);
+    }
+
+    card.replaceChildren();
+    put(card,
+      h("div", { class: "option-head" }, h("h3", {}, p ? p.title : row.practice_slug),
+        dueToday && row.status === "active"
+          ? h("span", { class: "badge " + (loggedToday ? "status active" : "status stated") },
+            loggedToday ? "today: " + loggedToday : "due today") : null),
+      p ? [h("p", {}, p.action), h("p", { class: "muted" }, "Done when: " + p.done_when),
+        practiceMeta(p), practiceCaveats(p)] : null,
+      stats, actions, out, err);
+  };
+
+  const load = () => run(async () => {
+    render(await api("GET", "/assignments/" + row.id + "/progress?today=" + today));
+  }, err);
+  render(null);
+  load();
+  return card;
+}
+
+async function viewPractices(box) {
+  const today = isoToday();
+  const [rows, due] = await Promise.all([
+    api("GET", "/assignments"),
+    api("GET", "/assignments/due" + "?day=" + today),
+  ]);
+  const dueIds = new Set(due.map((d) => d.assignment.id));
+  const active = rows.filter((r) => r.status === "active");
+  const paused = rows.filter((r) => r.status === "paused");
+  const finished = rows.filter((r) => r.status === "completed" || r.status === "dropped");
+  const dueNow = active.filter((r) => dueIds.has(r.id));
+  const notDue = active.filter((r) => !dueIds.has(r.id));
+
+  put(box, h("h2", {}, "Practices"),
+    h("p", {}, "Small daily actions for the problems you sorted. At most two run at once, so " +
+      "each one has room to stick. Due practices also appear in today's plan."));
+  if (!rows.length) {
+    put(box, h("section", { class: "card" },
+      h("p", {}, "No practices yet. Sort a problem, then pick a practice for it."),
+      h("button", { onclick: () => show("problems") }, "Go to problems")));
+    return;
+  }
+  put(box,
+    h("h3", {}, "Due today"),
+    dueNow.length ? dueNow.map((r) => practiceCard(r, true))
+      : h("p", { class: "muted" }, "Nothing due today."),
+    notDue.length ? [h("h3", {}, "Not due today"), notDue.map((r) => practiceCard(r, false))] : null,
+    paused.length ? [h("h3", {}, "Paused"), paused.map((r) => practiceCard(r, false))] : null,
+    finished.length ? [h("h3", {}, "Finished"), h("ul", { class: "finished" }, finished.map((r) =>
+      h("li", {}, h("strong", {}, r.practice ? r.practice.title : r.practice_slug), " — " +
+        r.status + (r.ended_on ? " " + r.ended_on : "")))) ] : null);
 }
 
 // New accounts land on the intake; anyone who has finished it lands on today's plan.

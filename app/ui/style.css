@@ -10,6 +10,7 @@
   --bad: #f2b8b5;
   --warn: #f0a25a;
   --fixed: #6b7894;
+  --good: #6fcf97;
   --serif: Georgia, "Times New Roman", serif;
 }
 
@@ -158,6 +159,37 @@ fieldset.days legend { padding: 0; margin-bottom: 0.2rem; }
 .item-head { display: grid; grid-template-columns: 1fr auto auto; gap: 0.5rem; align-items: center; }
 .item-head input { width: 100%; }
 .item .quote { font-size: 0.9rem; }
+
+/* Practices */
+.slot.intervention .dot { background: var(--good); }
+button.link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
+.picker { margin-top: 0.6rem; }
+.options { list-style: none; margin: 0.6rem 0 0; padding: 0; }
+.option { padding: 0.7rem 0; border-top: 1px solid var(--line); }
+.option:first-child { border-top: 0; }
+.option p { margin: 0.3rem 0; }
+.option.closed { opacity: 0.7; }
+.option.picked { border-left: 3px solid var(--good); padding-left: 0.7rem; }
+.option-head { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
+.option-head h3 { margin: 0; }
+.suggestion { margin: 0.4rem 0; padding: 0.6rem 0.8rem; border-left: 3px solid var(--good); background: var(--bg); }
+.suggestion p { margin: 0.2rem 0; }
+.badge.evidence { color: var(--muted); }
+details { margin: 0.4rem 0; color: var(--muted); font-size: 0.9rem; }
+details summary { cursor: pointer; }
+.practice.paused { opacity: 0.8; }
+.progress-block { margin: 0.6rem 0 0.2rem; }
+.progress-block p { margin: 0.3rem 0; font-size: 0.9rem; }
+.strip { display: flex; gap: 3px; }
+.cell { flex: 1 1 0; max-width: 1.4rem; height: 0.9rem; border-radius: 3px; background: var(--line); }
+.cell.done { background: var(--good); }
+.cell.skipped { background: var(--warn); }
+.cell.missed { background: transparent; border: 1px solid var(--line); }
+.cell.open { background: transparent; border: 1px dashed var(--muted); }
+.cell.off { background: transparent; }
+.callout.ready { border-color: var(--good); }
+.callout.ready p { margin: 0 0 0.5rem; }
+.finished { padding-left: 1.1rem; color: var(--muted); }
 
 @media (max-width: 34rem) {
   nav { gap: 0.4rem 1rem; }
