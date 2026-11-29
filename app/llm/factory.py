@@ -53,12 +53,31 @@ _DEV_CLASSIFY = json.dumps(
 )
 
 
+# A commitment is only kept if its quote, times and days are in the user's words, so this
+# sample survives for 'Classes 9 to 1 on weekdays' and is dropped for anything else.
+_DEV_TIMETABLE = json.dumps(
+    {
+        "commitments": [
+            {
+                "title": "Classes",
+                "days_of_week": [0, 1, 2, 3, 4],
+                "start_time": "09:00",
+                "end_time": "13:00",
+                "evidence": "classes 9 to 1 on weekdays",
+            }
+        ]
+    }
+)
+
+
 class _DevProvider(FakeProvider):
     """Picks a canned answer by task, so each endpoint can be tried without a real model."""
 
     def complete(self, *, system: str, user: str, max_tokens: int = 1024) -> LLMResult:
         if "classify one problem" in system:
             self._default = _DEV_CLASSIFY
+        elif "each fixed commitment" in system:
+            self._default = _DEV_TIMETABLE
         else:
             self._default = _DEV_ROADBLOCKS if "roadblocks" in system else _DEV_SAMPLE
         return super().complete(system=system, user=user, max_tokens=max_tokens)
