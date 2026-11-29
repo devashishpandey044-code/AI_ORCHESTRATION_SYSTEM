@@ -36,6 +36,15 @@ jobs:
         run: pip install pip-audit && pip-audit -r requirements.txt
       - run: ruff check .
       - run: ruff format --check .
+      - name: Migrations build, roll back and rebuild an empty database
+        env:
+          DATABASE_URL: postgresql+psycopg://lifeos:lifeos@localhost:5432/lifeos_migrate
+        run: |
+          PGPASSWORD=lifeos psql -h localhost -U lifeos -d lifeos_test -c "CREATE DATABASE lifeos_migrate"
+          alembic upgrade head
+          alembic check
+          alembic downgrade base
+          alembic upgrade head
       - run: pytest -q
       - run: python -m app.evals.grounding
       - run: python -m app.evals.safety
