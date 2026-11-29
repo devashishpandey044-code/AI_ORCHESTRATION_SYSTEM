@@ -29,6 +29,11 @@ EVALS = (
     ("Scope", "app.evals.scope", "Health, substance and safety problems never get a practice."),
     ("Classification", "app.evals.classify", "Labels never beat the floor or a fake quote."),
     ("Timetable", "app.evals.timetable", "Every kept time and day is in the user's words."),
+    (
+        "Practice suggestion",
+        "app.evals.practice_pick",
+        "A pick is always one the pacing rules allow.",
+    ),
     ("Retrieval", "app.evals.retrieval", "A question finds the right method in the library."),
     ("Roadblocks", "app.evals.roadblocks", "Rules turn activity data into the right roadblocks."),
     (

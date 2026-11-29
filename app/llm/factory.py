@@ -70,6 +70,13 @@ _DEV_TIMETABLE = json.dumps(
 )
 
 
+# A suggestion is only used if it is an open practice and its quote is in the user's
+# words, so this sample is picked for a phone problem and replaced for anything else.
+_DEV_PRACTICE_PICK = json.dumps(
+    {"practice": "phone_out_of_reach", "evidence": "phone", "confidence": 0.8}
+)
+
+
 class _DevProvider(FakeProvider):
     """Picks a canned answer by task, so each endpoint can be tried without a real model."""
 
@@ -78,6 +85,8 @@ class _DevProvider(FakeProvider):
             self._default = _DEV_CLASSIFY
         elif "each fixed commitment" in system:
             self._default = _DEV_TIMETABLE
+        elif "pick one practice" in system:
+            self._default = _DEV_PRACTICE_PICK
         else:
             self._default = _DEV_ROADBLOCKS if "roadblocks" in system else _DEV_SAMPLE
         return super().complete(system=system, user=user, max_tokens=max_tokens)
