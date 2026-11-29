@@ -94,12 +94,33 @@ async function api(method, path, body) {
   }
 }
 
-async function run(task) {
+// Runs one user action. Errors go to `where` when given, so they appear next to the button
+// that caused them rather than at the top of a long page.
+async function run(task, where) {
   say("");
+  if (where) where.replaceChildren();
   try {
     await task();
   } catch (err) {
-    if (err.status !== 401) say(err.message || String(err), true);
+    if (err.status === 401) return;
+    const message = err.message || String(err);
+    if (where) where.replaceChildren(h("p", { class: "error", role: "alert" }, message));
+    else say(message, true);
+  }
+}
+
+// Disables a button while a slow call runs, so a model request is not sent twice.
+async function busy(button, text, task) {
+  const before = button.textContent;
+  button.disabled = true;
+  button.textContent = text;
+  try {
+    await task();
+  } finally {
+    if (button.isConnected) {
+      button.disabled = false;
+      button.textContent = before;
+    }
   }
 }
 
@@ -148,7 +169,15 @@ function field(text, input) {
   return h("label", {}, text, input);
 }
 
-const TITLES = { plan: "Today", checkin: "Check-in", review: "Weekly review", methods: "Methods" };
+const TITLES = {
+  intake: "About you",
+  problems: "Problems",
+  setup: "Setup",
+  plan: "Today",
+  checkin: "Check-in",
+  review: "Weekly review",
+  methods: "Methods",
+};
 
 function show(view) {
   app.replaceChildren();
@@ -165,7 +194,15 @@ function show(view) {
     ),
     h("button", { class: "tab quiet", onclick: () => show("account") }, "Account"),
   );
-  const views = { plan: viewPlan, checkin: viewCheckin, review: viewReview, methods: viewMethods };
+  const views = {
+    intake: viewIntake,
+    problems: viewProblems,
+    setup: viewSetup,
+    plan: viewPlan,
+    checkin: viewCheckin,
+    review: viewReview,
+    methods: viewMethods,
+  };
   run(() => (views[view] || viewAccount)(app));
 }
 
@@ -179,7 +216,7 @@ function renderAuth() {
   const login = async (email, password) => {
     const token = await api("POST", "/auth/login", { email, password });
     setToken(token.access_token);
-    show("plan");
+    await home();
   };
 
   app.append(
@@ -348,7 +385,7 @@ async function viewReview(box) {
     return;
   }
   const stat = (name, value) => h("div", { class: "stat" }, h("b", {}, value), name);
-  box.append(
+  put(box,
     h("div", { class: "grid" },
       stat("days checked in", w.days_with_checkins),
       stat("planned minutes", w.planned_minutes),
@@ -429,4 +466,495 @@ async function viewAccount(box) {
     " ", h("button", { class: "quiet", onclick: () => signOut("") }, "Sign out"));
 }
 
-loadEnums().then(() => show(state.token ? "plan" : "auth"));
+// ---- Shared pieces for the intake, problems and setup screens ----
+
+function cap(text) {
+  const s = label(text);
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+// The support response the server sends instead of saving when the crisis check fires.
+function safetyCard(safety, unsaved) {
+  const resources = (safety.resources || [])
+    .map((r) => (typeof r === "string" ? r
+      : Object.values(r || {}).filter((v) => typeof v === "string" && v).join(" - ")))
+    .filter(Boolean);
+  return h("section", { class: "callout safety", role: "alert" },
+    h("p", {}, safety.message || "This looks like something to talk to a person about."),
+    resources.length ? h("ul", {}, resources.map((r) => h("li", {}, r))) : null,
+    h("p", { class: "muted" }, unsaved));
+}
+
+// A note mentions the item it is about, so it is shown beside that item. The rest stay general.
+function sortNotes(notes, texts) {
+  const byItem = texts.map(() => []);
+  const rest = [];
+  for (const note of notes || []) {
+    const lower = note.toLowerCase();
+    const i = texts.findIndex((t) => t && lower.includes(t.toLowerCase()));
+    if (i >= 0) byItem[i].push(note);
+    else rest.push(note);
+  }
+  return { byItem, rest };
+}
+
+// Like box.append, but takes nested arrays and skips empty parts, as h() does for children.
+function put(box, ...parts) {
+  box.append(...parts.flat(3).filter((p) => p != null && p !== false));
+}
+
+function notesBlock(notes) {
+  if (!notes.length) return null;
+  return h("ul", { class: "notes" }, notes.map((n) => h("li", {}, n)));
+}
+
+// ---- About you: the intake questions ----
+
+const GROUPS = {
+  fixed_reality: "Your fixed week",
+  energy: "Your energy",
+  direction: "Where you are heading",
+  history: "What you have tried",
+  constraints: "Dates and limits",
+  capacity: "What you can really do",
+};
+
+function inputFor(q, value) {
+  let el;
+  if (q.kind === "text") el = h("textarea", { rows: "3", maxlength: String(q.max_length) });
+  else if (q.kind === "time") el = h("input", { type: "time" });
+  else if (q.kind === "int") {
+    el = h("input", { type: "number", min: String(q.min_value), max: String(q.max_value),
+      step: "1", inputmode: "numeric" });
+  } else el = selectOf(q.choices, "Choose one");
+  el.id = "q-" + q.key;
+  el.value = value || "";
+  return el;
+}
+
+function questionRow(q, value, onSaved) {
+  const input = inputFor(q, value);
+  const mark = h("span", { class: "mark muted", "aria-live": "polite" }, value ? "Saved" : "");
+  const alert = h("div", {});
+  let last = value || "";
+  const setMark = (text, bad) => {
+    mark.textContent = text;
+    mark.className = bad ? "mark error" : "mark muted";
+  };
+  input.addEventListener("change", async () => {
+    const next = input.value.trim();
+    if (next === last) return;
+    if (!next) {
+      setMark("A blank answer is not saved. Your earlier answer still stands.", true);
+      return;
+    }
+    setMark("Saving...");
+    let res;
+    try {
+      res = await api("PUT", "/intake/answers/" + q.key, { value: next });
+    } catch (err) {
+      if (err.status !== 401) setMark(err.message, true);
+      return;
+    }
+    if (res.safety) {
+      alert.replaceChildren(safetyCard(res.safety, "This answer was not saved."));
+      setMark("Not saved", true);
+      return;
+    }
+    alert.replaceChildren();
+    last = res.answer.value;
+    setMark("Saved");
+    await onSaved();
+  });
+  return h("div", { class: "question" },
+    h("label", { for: input.id }, q.prompt, " ",
+      q.required ? null : h("span", { class: "badge" }, "optional")),
+    q.help_text ? h("p", { class: "muted help" }, q.help_text) : null,
+    input, mark, alert);
+}
+
+async function viewIntake(box) {
+  const [qs, answers, progress] = await Promise.all([
+    api("GET", "/intake/questions"),
+    api("GET", "/intake/answers"),
+    api("GET", "/intake/progress"),
+  ]);
+  const values = Object.fromEntries(answers.map((a) => [a.question_key, a.value]));
+  const meter = h("progress", { max: "1", value: "0" });
+  const meterText = h("p", { class: "muted" });
+  const next = h("button", { onclick: () => show("problems") }, "Next: what gets in the way");
+  const paint = (p) => {
+    const done = p.required_total - p.missing_required.length;
+    meter.max = p.required_total;
+    meter.value = done;
+    meterText.textContent = p.complete
+      ? "All required questions answered. You can change any answer later."
+      : done + " of " + p.required_total + " required questions answered.";
+    next.disabled = !p.complete;
+  };
+  paint(progress);
+  const refresh = async () => paint(await api("GET", "/intake/progress"));
+
+  box.append(h("h2", {}, "About you"),
+    h("p", {}, "These answers shape every plan. Each one saves when you leave its box. " +
+      "Nothing here is sent to a model until you ask for a draft on the Setup page."),
+    h("div", { class: "progress" }, meter, meterText));
+  const groups = [...new Set(qs.map((q) => q.group))];
+  for (const group of groups) {
+    box.append(h("section", { class: "card" }, h("h3", {}, GROUPS[group] || cap(group)),
+      qs.filter((q) => q.group === group).map((q) => questionRow(q, values[q.key], refresh))));
+  }
+  box.append(next);
+}
+
+// ---- Problems: what gets in the way ----
+
+const STATUS_LABEL = {
+  stated: "not sorted yet",
+  active: "working on it",
+  resolved: "solved",
+  dismissed: "dismissed",
+  out_of_scope: "outside this app",
+};
+
+const OUT_OF_SCOPE_NOTE = "This is outside what a planner should advise on, so no practice " +
+  "will be suggested for it. It stays on your list and you decide what happens to it. If it " +
+  "is weighing on you, someone you trust or a professional will help more than an app can.";
+
+const REASONS = {
+  classified: (o) => "Sorted as " + label(o.roadblock_type) + ". The quote the model gave " +
+    "was checked against your words before this was saved.",
+  scope_floor: () => OUT_OF_SCOPE_NOTE,
+  model_out_of_scope: () => OUT_OF_SCOPE_NOTE,
+  no_type: () => "None of the problem types fit, so nothing was decided. Try deleting it and " +
+    "describing what happens and when.",
+  low_confidence: () => "The model was not sure enough, so nothing was decided. Try deleting " +
+    "it and adding detail.",
+  ungrounded: () => "The model's reading did not quote your words, so the code threw it away. " +
+    "Nothing was decided.",
+};
+
+// What the last "Sort it" said about each problem, kept while the page is open.
+const sortNotesById = new Map();
+
+function severityPicker(blank) {
+  const names = { 1: "1 (mild)", 5: "5 (severe)" };
+  return h("select", {}, h("option", { value: "" }, blank),
+    [1, 2, 3, 4, 5].map((n) => h("option", { value: String(n) }, names[n] || String(n))));
+}
+
+function obstacleCard(o) {
+  const err = h("div", {});
+  const actions = h("div", { class: "actions" });
+  const act = (text, cls, task) => {
+    const b = h("button", { class: cls }, text);
+    b.addEventListener("click", () => run(() => busy(b, text, task), err));
+    return b;
+  };
+  const setStatus = (status) => async () => {
+    await api("PATCH", "/obstacles/" + o.id, { status });
+    show("problems");
+  };
+
+  if (o.status === "stated") {
+    const sort = h("button", {}, "Sort it");
+    sort.addEventListener("click", () => run(() => busy(sort, "Sorting...", async () => {
+      const res = await api("POST", "/obstacles/" + o.id + "/classify");
+      const explain = REASONS[res.reason];
+      sortNotesById.set(o.id, explain ? explain(res.obstacle) : label(res.reason));
+      show("problems");
+    }), err));
+    actions.append(sort, act("Not really a problem", "quiet", setStatus("dismissed")));
+  }
+  if (o.status === "active") {
+    actions.append(act("Solved", "secondary", setStatus("resolved")),
+      act("Not really a problem", "quiet", setStatus("dismissed")));
+  }
+  if ((o.status === "resolved" || o.status === "dismissed") && o.roadblock_type) {
+    actions.append(act("Reopen", "quiet", setStatus("active")));
+  }
+  // Two taps instead of a browser confirm dialog.
+  const del = h("button", { class: "quiet" }, "Delete");
+  del.addEventListener("click", () => {
+    if (!del.dataset.armed) {
+      del.dataset.armed = "1";
+      del.textContent = "Tap again to delete";
+      return;
+    }
+    run(async () => {
+      await api("DELETE", "/obstacles/" + o.id);
+      sortNotesById.delete(o.id);
+      show("problems");
+    }, err);
+  });
+  actions.append(del);
+
+  let severity = o.severity ? h("span", { class: "badge" }, "severity " + o.severity) : null;
+  if (o.status !== "out_of_scope") {
+    const pick = severityPicker("How bad?");
+    pick.value = o.severity ? String(o.severity) : "";
+    pick.setAttribute("aria-label", "How bad is this problem");
+    pick.addEventListener("change", () => run(async () => {
+      if (!pick.value) return;
+      await api("PATCH", "/obstacles/" + o.id, { severity: Number(pick.value) });
+    }, err));
+    severity = pick;
+  }
+
+  const note = sortNotesById.get(o.id) || (o.status === "out_of_scope" ? OUT_OF_SCOPE_NOTE : null);
+  return h("section", { class: "card obstacle " + o.status },
+    h("p", { class: "said" }, o.text),
+    h("div", { class: "meta" },
+      h("span", { class: "badge status " + o.status }, STATUS_LABEL[o.status] || label(o.status)),
+      o.roadblock_type ? h("span", { class: "badge type" }, label(o.roadblock_type)) : null,
+      severity),
+    note ? h("p", { class: o.status === "out_of_scope" ? "callout" : "note" }, note) : null,
+    actions, err);
+}
+
+async function viewProblems(box) {
+  const [items, answers] = await Promise.all([api("GET", "/obstacles"), api("GET", "/intake/answers")]);
+  const seed = (answers.find((a) => a.question_key === "biggest_obstacle") || {}).value;
+  const out = h("div", {});
+  const add = async (text, severity) => {
+    const res = await api("POST", "/obstacles", { text, severity: severity ? Number(severity) : null });
+    if (res.safety) {
+      out.replaceChildren(safetyCard(res.safety, "This problem was not saved."));
+      return;
+    }
+    show("problems");
+  };
+
+  const text = h("textarea", { rows: "2", minlength: "3", maxlength: "500", required: true,
+    placeholder: "e.g. I pick up my phone every few minutes when I study" });
+  const severity = severityPicker("How bad? (optional)");
+  const open = items.filter((o) => o.status === "stated" || o.status === "active");
+  const closed = items.filter((o) => !open.includes(o));
+
+  put(box, h("h2", {}, "What gets in the way"),
+    h("p", {}, "List what keeps getting in your way, in your own words. “Sort it” asks the " +
+      "model what kind of problem it is, and the code checks that answer against what you wrote " +
+      "before anything changes."));
+  if (!items.length && seed) {
+    const use = h("button", { class: "secondary" }, "Add it to the list");
+    use.addEventListener("click", () => run(() => busy(use, "Adding...", () => add(seed, "")), out));
+    put(box, h("section", { class: "card" },
+      h("p", { class: "muted" }, "You said this gets in the way most:"),
+      h("p", { class: "said" }, seed), use));
+  }
+  put(box,
+    h("form", { class: "card", onsubmit: (e) => {
+      e.preventDefault();
+      run(() => add(text.value.trim(), severity.value), out);
+    } },
+      field("A problem, in your words", text),
+      h("div", { class: "actions" }, severity, h("button", { type: "submit" }, "Add problem"))),
+    out,
+    h("h3", {}, "Open"),
+    open.length ? open.map(obstacleCard)
+      : h("p", { class: "muted" }, items.length ? "Nothing open right now." : "Nothing on the list yet."),
+    closed.length ? [h("h3", {}, "Closed"), closed.map(obstacleCard)] : null,
+    h("button", { onclick: () => show("setup") }, "Next: check your setup"));
+}
+
+// ---- Setup: proposals the user confirms one by one ----
+
+const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const KIND_LABEL = {
+  sleep: "sleep",
+  capacity_limit: "daily focus limit",
+  fixed_commitment: "fixed commitment",
+};
+
+function constraintCard(c, notes) {
+  const card = h("section", { class: "card proposal" });
+  const err = h("div", {});
+  const title = h("input", { type: "text", maxlength: "200" });
+  title.value = c.title;
+  const days = DAY_NAMES.map((name, i) => {
+    const box = h("input", { type: "checkbox", value: String(i) });
+    box.checked = (c.days_of_week || []).includes(i);
+    return h("label", { class: "day" }, box, name);
+  });
+  const timed = c.kind !== "capacity_limit";
+  const time = (v) => {
+    const el = h("input", { type: "time" });
+    el.value = (v || "").slice(0, 5);
+    return el;
+  };
+  const start = timed ? time(c.start_time) : null;
+  const end = timed ? time(c.end_time) : null;
+  const minutes = timed ? null : h("input", { type: "number", min: "1", max: "1440" });
+  if (minutes) minutes.value = String(c.max_minutes_per_day || "");
+
+  const read = () => ({
+    title: title.value.trim(),
+    kind: c.kind,
+    days_of_week: days.map((d) => d.firstChild).filter((b) => b.checked).map((b) => Number(b.value)),
+    start_time: timed ? start.value || null : null,
+    end_time: timed ? end.value || null : null,
+    max_minutes_per_day: timed ? null : Number(minutes.value),
+    is_hard: c.is_hard !== false,
+    active: true,
+  });
+  const save = h("button", {}, "Save this");
+  save.addEventListener("click", () => run(() => busy(save, "Saving...", async () => {
+    const body = read();
+    await api("POST", "/constraints", body);
+    card.classList.add("done");
+    card.replaceChildren(h("p", {}, h("strong", {}, "Saved: "), body.title,
+      h("span", { class: "muted" }, " - plans will now work around it.")));
+  }), err));
+  const skip = h("button", { class: "quiet", onclick: () => {
+    card.classList.add("done");
+    card.replaceChildren(h("p", { class: "muted" }, "Skipped " + c.title + ". Nothing was saved."));
+  } }, "Skip");
+
+  put(card,
+    h("div", { class: "meta" }, h("span", { class: "badge" }, KIND_LABEL[c.kind] || label(c.kind))),
+    field("Name", title),
+    h("fieldset", { class: "days" }, h("legend", {}, "Days"), days),
+    timed ? h("div", { class: "times" }, field("From", start), field("To", end))
+      : h("div", { class: "times" }, field("Minutes per day, at most", minutes)),
+    notes && notes.length ? notesBlock(notes) : null,
+    h("div", { class: "actions" }, save, skip), err);
+  return card;
+}
+
+function constraintList(constraints, notes) {
+  const sorted = sortNotes(notes, constraints.map((c) => c.title));
+  return [notesBlock(sorted.rest), constraints.map((c, i) => constraintCard(c, sorted.byItem[i]))];
+}
+
+const PROVENANCE = { stated: "your words", inferred: "a guess" };
+
+function isItem(x) {
+  return x && typeof x === "object" && typeof x.text === "string";
+}
+
+function profileItem(item, notes, onRemove) {
+  const text = h("input", { type: "text", maxlength: "300" });
+  text.value = item.text;
+  text.addEventListener("input", () => { item.text = text.value; });
+  const row = h("li", { class: "item " + (item.provenance || "") });
+  const remove = h("button", { class: "quiet", onclick: () => {
+    onRemove();
+    row.remove();
+  } }, "Remove");
+  put(row,
+    h("div", { class: "item-head" }, text,
+      h("span", { class: "badge " + (item.provenance || "") },
+        PROVENANCE[item.provenance] || label(item.provenance || "")), remove),
+    item.evidence ? h("p", { class: "quote" }, "You wrote: “" + item.evidence + "”") : null,
+    notes.length ? notesBlock(notes) : null);
+  return row;
+}
+
+function profileCard(data, notes) {
+  const draft = JSON.parse(JSON.stringify(data));
+  const card = h("section", { class: "card proposal" });
+  const err = h("div", {});
+  const lists = Object.entries(draft).filter(([, v]) => Array.isArray(v) && v.length && v.every(isItem));
+  const texts = lists.flatMap(([, v]) => v.map((x) => x.text));
+  const sorted = sortNotes(notes, texts);
+  let n = 0;
+
+  const parts = [];
+  for (const [key, value] of Object.entries(draft)) {
+    if (typeof value !== "string") continue;
+    const input = h("textarea", { rows: "2", maxlength: "2000" });
+    input.value = value;
+    input.addEventListener("input", () => { draft[key] = input.value; });
+    parts.push(field(cap(key), input));
+  }
+  for (const [key, value] of lists) {
+    parts.push(h("h3", {}, cap(key)), h("ul", { class: "items" }, value.map((item) =>
+      profileItem(item, sorted.byItem[n++], () => {
+        draft[key] = draft[key].filter((x) => x !== item);
+      }))));
+  }
+
+  const save = h("button", {}, "Save my profile");
+  save.addEventListener("click", () => run(() => busy(save, "Saving...", async () => {
+    for (const [key] of lists) draft[key] = draft[key].filter((x) => x.text.trim());
+    await api("POST", "/onboarding/confirm", { data: draft });
+    card.classList.add("done");
+    card.replaceChildren(h("p", {}, h("strong", {}, "Profile saved. "),
+      h("span", { class: "muted" }, "Suggestions now start from it. You can draft it again any time.")));
+  }), err));
+
+  put(card,
+    h("p", { class: "muted" }, "“Your words” items quote what you wrote; the code checked " +
+      "each quote. “A guess” items are the model reading between the lines: keep, edit " +
+      "or remove them."),
+    notesBlock(sorted.rest), parts, h("div", { class: "actions" }, save), err);
+  return card;
+}
+
+async function viewSetup(box) {
+  const [fromAnswers, answers] = await Promise.all([
+    api("GET", "/intake/constraints"),
+    api("GET", "/intake/answers"),
+  ]);
+  const weekly = (answers.find((a) => a.question_key === "weekly_fixed") || {}).value;
+
+  put(box, h("h2", {}, "Your setup"),
+    h("p", {}, "Everything here is a proposal. Nothing is saved until you press Save on it, " +
+      "and you can change any field first."));
+
+  // 1. Sleep and the focus limit: worked out by code alone, no model.
+  put(box, h("h3", {}, "Sleep and focus limit"),
+    h("p", { class: "muted" }, "Worked out from your answers by plain rules. No model involved."),
+    fromAnswers.constraints.length ? constraintList(fromAnswers.constraints, fromAnswers.notes)
+      : h("p", { class: "muted" }, "Answer the sleep and focus questions in About you first."));
+
+  // 2. The weekly timetable: the model reads it, the code checks every time and day.
+  const tableOut = h("div", {});
+  const read = h("button", { class: "secondary" }, "Read my timetable");
+  read.addEventListener("click", () => run(() => busy(read, "Reading...", async () => {
+    const res = await api("POST", "/intake/timetable/propose");
+    if (res.safety) {
+      tableOut.replaceChildren(safetyCard(res.safety, "Nothing was read or saved."));
+      return;
+    }
+    tableOut.replaceChildren();
+    put(tableOut, res.constraints.length ? null
+      : h("p", { class: "muted" }, "Nothing in your answer had a time the code could confirm."),
+    constraintList(res.constraints, res.notes));
+  }), tableOut));
+  put(box, h("h3", {}, "Fixed week"),
+    h("p", { class: "muted" }, "The model reads your timetable. The code drops any time or day " +
+      "that is not in your own words."),
+    weekly ? h("p", { class: "quote" }, "You wrote: “" + weekly + "”")
+      : h("p", { class: "muted" }, "Answer “What is already fixed in a normal week?” first."),
+    weekly ? read : null, tableOut);
+
+  // 3. The Life Model: drafted by the model, every quote checked, confirmed by the user.
+  const profileOut = h("div", {});
+  const draft = h("button", { class: "secondary" }, "Draft my profile");
+  draft.addEventListener("click", () => run(() => busy(draft, "Drafting...", async () => {
+    const res = await api("POST", "/intake/life-model/propose");
+    if (res.safety) {
+      profileOut.replaceChildren(safetyCard(res.safety, "Nothing was read or saved."));
+      return;
+    }
+    profileOut.replaceChildren(profileCard(res.proposal || {}, res.notes || []));
+  }), profileOut));
+  put(box, h("h3", {}, "Your profile"),
+    h("p", { class: "muted" }, "Goals, priorities and concerns, drafted from your written answers."),
+    draft, profileOut,
+    h("p", {}, h("button", { onclick: () => show("plan") }, "Done: plan my day")));
+}
+
+// New accounts land on the intake; anyone who has finished it lands on today's plan.
+async function home() {
+  let complete = true;
+  try {
+    complete = (await api("GET", "/intake/progress")).complete;
+  } catch (err) {
+    if (err.status === 401) return;
+  }
+  show(complete ? "plan" : "intake");
+}
+
+loadEnums().then(() => (state.token ? home() : show("auth")));
