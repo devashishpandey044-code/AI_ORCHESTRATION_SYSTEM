@@ -9,6 +9,7 @@ from app.api import (
     account,
     auth,
     checkins,
+    classify,
     constraints,
     experiment_ratings,
     goals,
@@ -69,6 +70,7 @@ def create_app() -> FastAPI:
     app.include_router(constraints.router)
     app.include_router(intake.router)
     app.include_router(intake.obstacles_router)
+    app.include_router(classify.router)
     app.include_router(ui.router)
     app.mount("/ui", StaticFiles(directory=ui.UI_DIR), name="ui")
     return app

@@ -46,11 +46,21 @@ _DEV_ROADBLOCKS = json.dumps(
 )
 
 
+# A classification only becomes active if its quote is in the user's own words, so this
+# sample classifies text that mentions a phone and leaves anything else unclassified.
+_DEV_CLASSIFY = json.dumps(
+    {"roadblock_type": "distraction", "evidence": "phone", "confidence": 0.8}
+)
+
+
 class _DevProvider(FakeProvider):
     """Picks a canned answer by task, so each endpoint can be tried without a real model."""
 
     def complete(self, *, system: str, user: str, max_tokens: int = 1024) -> LLMResult:
-        self._default = _DEV_ROADBLOCKS if "roadblocks" in system else _DEV_SAMPLE
+        if "classify one problem" in system:
+            self._default = _DEV_CLASSIFY
+        else:
+            self._default = _DEV_ROADBLOCKS if "roadblocks" in system else _DEV_SAMPLE
         return super().complete(system=system, user=user, max_tokens=max_tokens)
 
 
