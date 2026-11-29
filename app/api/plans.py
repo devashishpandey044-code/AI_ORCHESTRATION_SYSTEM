@@ -18,6 +18,7 @@ from app.planning.records import StoredPlanCorrupt
 from app.planning.schemas import PlanOut, PlanRequest, to_domain, to_response
 from app.planning.validator import PlanInvalid
 from app.services.plans import GoalNotFound, delete_day_plan, load_day_plan, save_day_plan
+from app.services.practice_plan import add_practices
 
 router = APIRouter(prefix="/plans", tags=["plans"])
 
@@ -31,6 +32,7 @@ def build_plan(
 ) -> PlanOut:
     tasks, context, low_energy = to_domain(body)
     plan = plan_day(tasks, context, low_energy=low_energy)
+    plan, _ = add_practices(db, user.id, plan_date, plan, low_energy=low_energy)
     try:
         save_day_plan(db, user.id, plan_date, plan, tasks)
     except GoalNotFound as error:

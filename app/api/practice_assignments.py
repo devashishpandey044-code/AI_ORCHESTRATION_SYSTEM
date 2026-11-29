@@ -6,13 +6,16 @@ help comes next, and it will only ever be able to pick from what these rules all
 """
 
 import uuid
+from datetime import UTC, date, datetime
 
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
 
 from app.api.deps import CurrentUser, DbSession
 from app.db.practice_models import PracticeAssignment
 from app.practices.catalogue import get_practice
 from app.practices.pacing import MESSAGES, AssignmentStatus
+from app.practices.placement import block_title
 from app.schemas.practice import (
     AssignIn,
     AssignmentOut,
@@ -23,6 +26,7 @@ from app.schemas.practice import (
 )
 from app.services import practice_assignments as service
 from app.services.intake import get_obstacle
+from app.services.practice_plan import due_assignments
 
 router = APIRouter(tags=["practices"])
 
@@ -74,6 +78,24 @@ def list_assignments(
     user: CurrentUser, db: DbSession, status: AssignmentStatus | None = None
 ) -> list[AssignmentOut]:
     return [to_out(row) for row in service.list_assignments(db, user.id, status)]
+
+
+class DueOut(BaseModel):
+    assignment: AssignmentOut
+    block_title: str  # the title of this practice's block in the day's plan
+
+
+@router.get("/assignments/due", response_model=list[DueOut])
+def due_today(user: CurrentUser, db: DbSession, day: date | None = None) -> list[DueOut]:
+    """The active practices due on a day (today, UTC, by default).
+
+    A plan built for that day contains a block with block_title for each one that fitted.
+    """
+    when = day or datetime.now(UTC).date()
+    return [
+        DueOut(assignment=to_out(row), block_title=block_title(practice))
+        for row, practice in due_assignments(db, user.id, when)
+    ]
 
 
 @router.patch("/assignments/{assignment_id}", response_model=AssignmentOut)
