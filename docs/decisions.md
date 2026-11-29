@@ -243,17 +243,6 @@ A minimum viable day changes the tasks and the focus limit, so the plan carries 
 context it was built from. The validator checks the plan against those, and the fallback calls it
 before returning. Why this matters: ___ (rewrite in your own words).
 
-## 035 - A bad day gets a smaller plan, not a failed one
-When the full plan cannot fit a must-do task, or the user asks for a lighter day, the system switches
-to a minimum viable day: at most two tasks, each cut to a 30-minute first step, half the focus
-limit. Every dropped or shrunk task is listed with a reason. Why this matters: ___ (rewrite in your
-own words, and link it to the minimum_viable_day method in the library).
-
-## 036 - Fallback output is validated against what it actually planned
-A minimum viable day changes the tasks and the focus limit, so the plan carries the reduced tasks and
-context it was built from. The validator checks the plan against those, and the fallback calls it
-before returning. Why this matters: ___ (rewrite in your own words).
-
 ## 037 - The planner has its own eval, and the eval can fail
 Planning is gated like the model-based parts: hand-worked golden days, ten ways of corrupting a plan
 that the validator must notice, and a 1000-day random sweep. Tests prove the eval goes red if the
@@ -275,17 +264,6 @@ rules, so a bug in either layer is caught by the other. Why I want both: ___ (re
 - Account export and delete do not call the plan functions yet (Day 8). Until then, deleting a user
   relies on the foreign key cascade in the database.
 - One plan per user per day; earlier versions of a regenerated plan are not kept.
-
-## 040 - The plan API never calls a model and rejects bad input before planning
-A plan request is validated at the edge (times, ranges, unique keys, overlapping fixed blocks) and
-converted to the planner's own objects inside the request model, so anything the planner would reject
-is an ordinary 422. Planning itself is deterministic code, so no model call, rate limit or crisis check
-is involved. Why this matters: ___ (rewrite in your own words).
-
-## 041 - Another user's plan looks like a plan that does not exist
-Every plan query is scoped to the signed-in user, and a plan or goal that belongs to someone else
-returns 404, not 403, so the API does not reveal which plans exist. Same rule as goals and
-experiments. Why this matters: ___ (rewrite in your own words).
 
 ## 040 - The plan API never calls a model and rejects bad input before planning
 A plan request is validated at the edge (times, ranges, unique keys, overlapping fixed blocks) and
@@ -464,3 +442,26 @@ script ever uses `innerHTML` or similar, or contacts another host.
 the page is checked by tests of its headers and source plus a manual walk-through, not by browser
 tests in CI. The page covers plan, check-in, review, methods and account; goals and the life model
 are still API-only.
+
+## 057 - Sign-in limits are counted in memory, and unknown emails lock too
+
+Sign-ups and sign-ins are limited per client address, and an email is locked for 15 minutes after
+5 failed sign-ins. The counts live in the process (`app/core/ratelimit.py`), not in Redis: the demo
+runs one uvicorn process, so a shared store would add a service to run and pay for with no gain.
+Running more instances would need one. The lock applies to emails with no account as well, so a
+429 reveals nothing about which emails are registered, and it is checked before the password, so
+a locked email costs no hashing. The client address is the entry `TRUSTED_PROXY_HOPS` from the
+right of X-Forwarded-For, never the leftmost, which the client writes itself.
+
+## 058 - CI builds the Docker image and audits dependencies
+
+Render deploys the Dockerfile, so CI builds the same image and imports the app inside it; a
+broken image fails the pull request instead of the deploy. `pip-audit` checks `requirements.txt`
+against known vulnerabilities on every push.
+
+## 059 - CI builds, rolls back and rebuilds the migrations on an empty database
+
+The container runs `alembic upgrade head` on every start, so a broken migration takes the live
+site down. CI runs upgrade, `alembic check`, downgrade to base and upgrade again on a fresh
+Postgres. That catches a migration that fails from scratch, a model changed without a migration,
+and a downgrade that does not undo its upgrade.
