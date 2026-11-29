@@ -4,13 +4,14 @@ Revision ID: 297d5dba43a1
 Revises: c6c343e17ed7
 Create Date: 2026-11-24 07:56:25.987118
 """
+
 from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = '297d5dba43a1'
-down_revision: str | None = 'c6c343e17ed7'
+revision: str = "297d5dba43a1"
+down_revision: str | None = "c6c343e17ed7"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

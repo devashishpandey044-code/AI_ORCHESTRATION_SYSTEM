@@ -126,6 +126,4 @@ def test_random_round_trips():
         c = random_checkin(rng)
         back = rows_to_checkin(checkin_to_rows(c))
         assert back.energy == c.energy and back.note == c.note
-        assert sorted(back.outcomes, key=lambda o: o.key) == sorted(
-            c.outcomes, key=lambda o: o.key
-        )
+        assert sorted(back.outcomes, key=lambda o: o.key) == sorted(c.outcomes, key=lambda o: o.key)

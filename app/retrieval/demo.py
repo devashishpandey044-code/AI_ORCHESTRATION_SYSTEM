@@ -1,6 +1,6 @@
 """Try retrieval from the command line (in-memory index, no database needed).
 
-    python -m app.retrieval.demo --roadblocks distraction avoidance --text "my phone keeps buzzing"
+python -m app.retrieval.demo --roadblocks distraction avoidance --text "my phone keeps buzzing"
 """
 
 import argparse

@@ -3,6 +3,7 @@
 validate_schedule() re-derives every rule from the blocks themselves, so it also
 catches a bug in the scheduler, a plan loaded from storage, or a hand-edited plan.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass

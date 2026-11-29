@@ -5,6 +5,7 @@ day, or when the full plan cannot fit a MUST task. It keeps only the most import
 each to a short first step, and halves the focus limit. Nothing is hidden: every dropped or shrunk
 task is listed with a reason, and the final plan is always re-checked by the validator.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
@@ -110,9 +111,7 @@ def minimum_viable_day(
     )
 
 
-def plan_day(
-    tasks: list[TaskSpec], context: DayContext, *, low_energy: bool = False
-) -> DayPlan:
+def plan_day(tasks: list[TaskSpec], context: DayContext, *, low_energy: bool = False) -> DayPlan:
     """Plan one day: full plan if it works, otherwise the minimum viable day."""
     if low_energy:
         return minimum_viable_day(tasks, context, reason="You asked for a lighter day.")

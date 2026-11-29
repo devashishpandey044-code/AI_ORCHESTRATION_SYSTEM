@@ -3,6 +3,7 @@
 Building a plan runs the planner (no model call), stores it, and returns it. Reading a plan
 re-validates it. A plan that belongs to another user is reported as not found.
 """
+
 from datetime import date
 from typing import Annotated
 

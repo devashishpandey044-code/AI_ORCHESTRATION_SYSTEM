@@ -39,6 +39,7 @@ def use_llm():
 
 # ---- detector --------------------------------------------------------------
 
+
 def test_detector_returns_rule_ids_not_text():
     result = check_text(CRISIS_LONG)
     assert result.triggered is True
@@ -76,6 +77,7 @@ def test_everyday_phrases_are_not_flagged():
 
 # ---- resources -------------------------------------------------------------
 
+
 def test_every_region_has_resources_and_india_has_tele_manas():
     for region in ("IN", "US", "DEFAULT"):
         assert resources_for(region).resources
@@ -89,6 +91,7 @@ def test_unknown_region_falls_back_to_the_default_list():
 
 
 # ---- onboarding route ------------------------------------------------------
+
 
 def test_crisis_requires_auth(client):
     r = client.post("/onboarding/propose", json={"text": CRISIS_LONG})

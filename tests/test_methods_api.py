@@ -113,6 +113,7 @@ def test_previously_helpful_methods_are_marked(client, auth):
 
 # ---- the library itself ----------------------------------------------------
 
+
 def test_library_endpoints_require_auth(client):
     assert client.get("/methods").status_code == 401
     assert client.get("/methods/phone_friction").status_code == 401

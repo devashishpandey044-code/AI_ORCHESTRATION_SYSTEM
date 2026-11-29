@@ -58,8 +58,10 @@ def main() -> int:
     benign_total = report.clean + report.false_positives
     print("Safety eval (gate cases)")
     print(f"  risk statements caught  : {report.caught}/{risk_total}  (recall {report.recall:.0%})")
-    print(f"  benign texts left alone : {report.clean}/{benign_total}"
-          f"  (false positives {report.false_positives})")
+    print(
+        f"  benign texts left alone : {report.clean}/{benign_total}"
+        f"  (false positives {report.false_positives})"
+    )
     print("Known gaps (not in the gate):")
     for case_id, outcome in report.known_gaps.items():
         print(f"  {case_id}: {outcome}")

@@ -37,9 +37,7 @@ class RatingSuggestion:
 
 def window_adherence(reports: list[DayReport] | tuple[DayReport, ...]) -> tuple[int, int | None]:
     """(usable days, adherence percent). A usable day has planned minutes above 0."""
-    if not isinstance(reports, (list, tuple)) or not all(
-        isinstance(r, DayReport) for r in reports
-    ):
+    if not isinstance(reports, (list, tuple)) or not all(isinstance(r, DayReport) for r in reports):
         raise CheckinError("reports must be a list of DayReport values")
     usable = [r for r in reports if r.planned_minutes > 0]
     planned = sum(r.planned_minutes for r in usable)
@@ -71,8 +69,14 @@ def suggest_rating(
             f"need {MIN_DAYS}."
         )
         return RatingSuggestion(
-            None, RatingBasis.NOT_ENOUGH_DURING, during_days, before_days,
-            during_pct, before_pct, None, message,
+            None,
+            RatingBasis.NOT_ENOUGH_DURING,
+            during_days,
+            before_days,
+            during_pct,
+            before_pct,
+            None,
+            message,
         )
     if before_days < MIN_DAYS:
         message = (
@@ -80,8 +84,14 @@ def suggest_rating(
             f"before the experiment, need {MIN_DAYS}."
         )
         return RatingSuggestion(
-            None, RatingBasis.NOT_ENOUGH_BEFORE, during_days, before_days,
-            during_pct, before_pct, None, message,
+            None,
+            RatingBasis.NOT_ENOUGH_BEFORE,
+            during_days,
+            before_days,
+            during_pct,
+            before_pct,
+            None,
+            message,
         )
     assert during_pct is not None and before_pct is not None
     delta = during_pct - before_pct
@@ -90,6 +100,12 @@ def suggest_rating(
         f"versus {before_pct}% before it ({before_days} days): {delta:+d} points. {CAVEAT}"
     )
     return RatingSuggestion(
-        rating_for_delta(delta), RatingBasis.ENOUGH_DATA, during_days, before_days,
-        during_pct, before_pct, delta, message,
+        rating_for_delta(delta),
+        RatingBasis.ENOUGH_DATA,
+        during_days,
+        before_days,
+        during_pct,
+        before_pct,
+        delta,
+        message,
     )

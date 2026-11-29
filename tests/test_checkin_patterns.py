@@ -33,9 +33,7 @@ def test_pattern_needs_enough_occurrences_and_days():
 
 
 def test_three_times_on_one_day_is_not_a_pattern():
-    one_day = day(
-        {"a": 10, "b": 10, "c": 10}, tired_skip("a"), tired_skip("b"), tired_skip("c")
-    )
+    one_day = day({"a": 10, "b": 10, "c": 10}, tired_skip("a"), tired_skip("b"), tired_skip("c"))
     assert analyze([one_day]).roadblocks == ()
     assert len(analyze([one_day], min_days=1).roadblocks) == 1
 

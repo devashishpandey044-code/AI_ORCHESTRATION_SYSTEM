@@ -5,6 +5,7 @@ rows_to_plan() rebuilds the plan from those dicts and re-checks it with the vali
 plan that was edited or damaged in storage is rejected instead of shown to the user.
 The database layer only copies these dicts in and out of tables.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -79,9 +80,7 @@ def plan_to_rows(plan: DayPlan, requested: list[TaskSpec]) -> StoredRows:
     kept = {task.key: task for task in plan.tasks}
     dropped = {item.task_key: item for item in plan.dropped}
     unplaced = {item.task_key: item for item in plan.schedule.unplaced}
-    placed_keys = {
-        block.task_key for block in plan.schedule.blocks if block.kind is BlockKind.TASK
-    }
+    placed_keys = {block.task_key for block in plan.schedule.blocks if block.kind is BlockKind.TASK}
 
     for key in [*kept, *dropped]:
         if key not in requested_by_key:
@@ -191,21 +190,23 @@ def _rebuild(rows: StoredRows) -> StoredPlan:
         if status not in (STATUS_PLACED, STATUS_UNPLACED):
             raise StoredPlanCorrupt(f"unknown task status '{status}'")
         planned = row["planned_minutes"]
-        task = base if planned is None else TaskSpec(
-            key=base.key,
-            title=base.title,
-            minutes=planned,
-            priority=base.priority,
-            effort=base.effort,
-            goal_id=base.goal_id,
+        task = (
+            base
+            if planned is None
+            else TaskSpec(
+                key=base.key,
+                title=base.title,
+                minutes=planned,
+                priority=base.priority,
+                effort=base.effort,
+                goal_id=base.goal_id,
+            )
         )
         kept.append(task)
         if task.minutes != base.minutes:
             trimmed.append(Trimmed(base.key, base.minutes, task.minutes))
         if status == STATUS_UNPLACED:
-            unplaced.append(
-                Unplaced(base.key, UnplacedReason(row["reason"]), row["note"] or "")
-            )
+            unplaced.append(Unplaced(base.key, UnplacedReason(row["reason"]), row["note"] or ""))
 
     # The scheduler reports unplaced tasks in the order it tried them; restore that order.
     tried = {t.key: (t.priority.value, -t.minutes, t.key) for t in kept}

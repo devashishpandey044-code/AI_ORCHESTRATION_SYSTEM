@@ -8,6 +8,7 @@ Rules, in order of importance:
   5. Tasks are tried in order: priority, then longer first, then key. Same input, same plan.
 A task is placed whole or not at all. What cannot be placed is reported with a reason.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass

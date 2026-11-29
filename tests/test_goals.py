@@ -27,14 +27,17 @@ def test_create_and_get_goal(client, auth):
 
 def test_full_hierarchy(client, auth):
     vision = _create(client, auth, horizon="vision").json()
-    milestone = _create(client, auth, title="Finish backend project", horizon="milestone",
-                        parent_id=vision["id"])
+    milestone = _create(
+        client, auth, title="Finish backend project", horizon="milestone", parent_id=vision["id"]
+    )
     assert milestone.status_code == 201
-    weekly = _create(client, auth, title="Auth + CRUD", horizon="weekly",
-                     parent_id=milestone.json()["id"])
+    weekly = _create(
+        client, auth, title="Auth + CRUD", horizon="weekly", parent_id=milestone.json()["id"]
+    )
     assert weekly.status_code == 201
-    daily = _create(client, auth, title="Write migrations", horizon="daily",
-                    parent_id=weekly.json()["id"])
+    daily = _create(
+        client, auth, title="Write migrations", horizon="daily", parent_id=weekly.json()["id"]
+    )
     assert daily.status_code == 201
 
 
@@ -65,7 +68,10 @@ def test_users_cannot_access_each_others_goals(client, auth, other_auth):
     goal = _create(client, auth).json()
     gid = goal["id"]
     assert client.get(f"/goals/{gid}", headers=other_auth).status_code == 404
-    assert client.patch(f"/goals/{gid}", json={"title": "hacked"}, headers=other_auth).status_code == 404
+    assert (
+        client.patch(f"/goals/{gid}", json={"title": "hacked"}, headers=other_auth).status_code
+        == 404
+    )
     assert client.post(f"/goals/{gid}/review", headers=other_auth).status_code == 404
     assert client.delete(f"/goals/{gid}", headers=other_auth).status_code == 404
     # still intact for the owner
@@ -117,7 +123,9 @@ def test_patch_rejects_null_required_fields_and_bad_values(client, auth):
     gid = goal["id"]
     assert client.patch(f"/goals/{gid}", json={"title": None}, headers=auth).status_code == 422
     assert client.patch(f"/goals/{gid}", json={"confidence": 2}, headers=auth).status_code == 422
-    assert client.patch(f"/goals/{gid}", json={"status": "nonsense"}, headers=auth).status_code == 422
+    assert (
+        client.patch(f"/goals/{gid}", json={"status": "nonsense"}, headers=auth).status_code == 422
+    )
 
 
 def test_patch_parent_revalidated(client, auth):

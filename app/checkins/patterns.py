@@ -45,9 +45,7 @@ def analyze(
 ) -> PatternReport:
     min_occurrences = _positive_int("min_occurrences", min_occurrences)
     min_days = _positive_int("min_days", min_days)
-    if not isinstance(reports, (list, tuple)) or not all(
-        isinstance(r, DayReport) for r in reports
-    ):
+    if not isinstance(reports, (list, tuple)) or not all(isinstance(r, DayReport) for r in reports):
         raise CheckinError("reports must be a list of DayReport values")
 
     occurrences: dict[BlockReason, int] = {}

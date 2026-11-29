@@ -3,6 +3,7 @@
 Run with:  python -m app.evals.planning
 It fails (exit 1) if any gate case is wrong. Known gaps are listed but do not gate.
 """
+
 from __future__ import annotations
 
 import random
@@ -44,9 +45,7 @@ def _shape(schedule: Schedule) -> list[tuple[int, int, str]]:
 def _golden_cases():
     cases = []
 
-    cases.append(
-        ("empty day", [], DayContext(awake=AWAKE), False, "full", [], [])
-    )
+    cases.append(("empty day", [], DayContext(awake=AWAKE), False, "full", [], []))
     cases.append(
         (
             "one focus task gets a break",
@@ -206,9 +205,7 @@ def _tamper_cases():
         (
             ViolationCode.FOCUS_RUN_TOO_LONG,
             Schedule(
-                blocks=(
-                    PlannedBlock(BlockKind.TASK, "Task a", Interval(420, 540), task_key="a"),
-                ),
+                blocks=(PlannedBlock(BlockKind.TASK, "Task a", Interval(420, 540), task_key="a"),),
                 unplaced=(),
                 focus_minutes=120,
             ),
@@ -218,9 +215,7 @@ def _tamper_cases():
         (
             ViolationCode.FOCUS_OVER_CAPACITY,
             Schedule(
-                blocks=(
-                    PlannedBlock(BlockKind.TASK, "Task a", Interval(420, 510), task_key="a"),
-                ),
+                blocks=(PlannedBlock(BlockKind.TASK, "Task a", Interval(420, 510), task_key="a"),),
                 unplaced=(),
                 focus_minutes=90,
             ),

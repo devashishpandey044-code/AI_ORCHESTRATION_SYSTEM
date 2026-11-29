@@ -94,10 +94,14 @@ def main() -> int:
     invented_total = report.caught + report.missed
     grounded_total = report.kept + report.false_downgrades
     print("Grounding eval (gate cases)")
-    print(f"  invented items caught : {report.caught}/{invented_total}"
-          f"  (catch rate {report.catch_rate:.0%})")
-    print(f"  grounded items kept   : {report.kept}/{grounded_total}"
-          f"  (false downgrades {report.false_downgrade_rate:.0%})")
+    print(
+        f"  invented items caught : {report.caught}/{invented_total}"
+        f"  (catch rate {report.catch_rate:.0%})"
+    )
+    print(
+        f"  grounded items kept   : {report.kept}/{grounded_total}"
+        f"  (false downgrades {report.false_downgrade_rate:.0%})"
+    )
     print("Known gaps (not in the gate):")
     for case_id, kinds in report.known_gaps.items():
         print(f"  {case_id}: {', '.join(kinds)}")

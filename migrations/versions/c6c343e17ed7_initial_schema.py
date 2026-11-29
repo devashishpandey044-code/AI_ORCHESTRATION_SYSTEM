@@ -4,10 +4,11 @@ Revision ID: c6c343e17ed7
 Revises: c20def755c96
 Create Date: 2026-11-22 17:16:40.131674
 """
+
 from collections.abc import Sequence
 
-revision: str = 'c6c343e17ed7'
-down_revision: str | None = 'c20def755c96'
+revision: str = "c6c343e17ed7"
+down_revision: str | None = "c20def755c96"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

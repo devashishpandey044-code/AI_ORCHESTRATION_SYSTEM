@@ -63,9 +63,7 @@ def test_delete_account_removes_user_and_all_data(client, engine, auth, other_au
     assert client.delete("/auth/me", headers=auth).status_code == 204
 
     assert client.get("/auth/me", headers=auth).status_code == 401
-    login = client.post(
-        "/auth/login", json={"email": "alice@example.com", "password": PASSWORD}
-    )
+    login = client.post("/auth/login", json={"email": "alice@example.com", "password": PASSWORD})
     assert login.status_code == 401
     assert _count(engine, "users") == 1  # only Bob remains
     assert _count(engine, "goals") == 1  # only Bob's goal

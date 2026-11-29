@@ -157,9 +157,7 @@ def test_task_missing_from_plan_and_report_detected(day):
 
 def test_task_both_placed_and_unplaced_detected(day):
     context, tasks, schedule = day
-    both = replace(
-        schedule, unplaced=(Unplaced("a", UnplacedReason.NO_SPACE, "x"),)
-    )
+    both = replace(schedule, unplaced=(Unplaced("a", UnplacedReason.NO_SPACE, "x"),))
     assert ViolationCode.TASK_ACCOUNTING in codes(both, tasks, context)
 
 

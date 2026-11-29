@@ -14,8 +14,7 @@ from app.db.models import Base
 
 STATUSES = "('done', 'partial', 'skipped')"
 REASONS = (
-    "('too_tired', 'interrupted', 'underestimated', 'lost_motivation', "
-    "'unplanned_event', 'other')"
+    "('too_tired', 'interrupted', 'underestimated', 'lost_motivation', 'unplanned_event', 'other')"
 )
 
 
