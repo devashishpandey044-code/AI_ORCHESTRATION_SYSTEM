@@ -24,6 +24,7 @@ from app.api import (
     practice_assignments,
     practice_logs,
     practice_pick,
+    practice_stats,
     practices,
     reviews,
     roadblocks,
@@ -85,6 +86,7 @@ def create_app() -> FastAPI:
     app.include_router(practice_assignments.router)
     app.include_router(practice_pick.router)
     app.include_router(practice_logs.router)
+    app.include_router(practice_stats.router)
     app.include_router(ui.router)
     app.mount("/ui", StaticFiles(directory=ui.UI_DIR), name="ui")
     return app
