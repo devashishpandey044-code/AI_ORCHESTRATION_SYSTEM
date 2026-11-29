@@ -12,7 +12,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.db.intake_models import Obstacle
-from app.db.practice_models import PracticeAssignment
+from app.db.practice_models import PracticeAssignment, PracticeLog
 from app.practices.catalogue import get_practice, practices_for
 from app.practices.model import Practice
 from app.practices.pacing import (
@@ -156,7 +156,14 @@ def close_for_obstacle(db: Session, obstacle_id: uuid.UUID, *, resolved: bool) -
 
 
 def delete_for_obstacle(db: Session, obstacle_id: uuid.UUID) -> None:
-    """Remove a problem's practices with it. The caller commits."""
+    """Remove a problem's practices, and their logs, with it. The caller commits."""
+    ids = list(
+        db.scalars(
+            select(PracticeAssignment.id).where(PracticeAssignment.obstacle_id == obstacle_id)
+        )
+    )
+    if ids:
+        db.execute(delete(PracticeLog).where(PracticeLog.assignment_id.in_(ids)))
     db.execute(delete(PracticeAssignment).where(PracticeAssignment.obstacle_id == obstacle_id))
 
 

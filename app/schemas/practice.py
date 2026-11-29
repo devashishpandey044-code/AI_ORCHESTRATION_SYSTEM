@@ -8,8 +8,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.methods.loader import get_method
 from app.methods.schema import EvidenceLevel
 from app.methods.taxonomy import RoadblockType
-from app.practices.model import Cadence, Level, Practice, Slot
+from app.practices.model import Cadence, Level, LogStatus, Practice, Slot
 from app.practices.pacing import AssignmentStatus, Refusal
+from app.schemas.safety import SafetyResponse
 
 
 class PracticeOut(BaseModel):
@@ -97,3 +98,48 @@ class AssignmentRecord(BaseModel):
 class AssignmentOut(AssignmentRecord):
     # None only if the practice has since left the catalogue; the row is kept as history.
     practice: PracticeOut | None = None
+
+
+class LogIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    status: LogStatus
+    reason: str | None = Field(default=None, max_length=200)  # kept only for a skip
+
+
+class LogRecord(BaseModel):
+    """A logged day as stored. Used by the data export."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    assignment_id: uuid.UUID
+    day: date
+    status: LogStatus
+    reason: str | None
+    created_at: datetime
+
+
+class LogSaved(BaseModel):
+    """Either the saved log, or a safety response with nothing saved."""
+
+    log: LogRecord | None = None
+    safety: SafetyResponse | None = None
+
+
+class DayOut(BaseModel):
+    day: date
+    due: bool
+    status: LogStatus | None
+
+
+class ProgressOut(BaseModel):
+    assignment: AssignmentOut
+    days: list[DayOut]  # the recent window, oldest first
+    due_in_window: int
+    done_in_window: int
+    streak: int
+    grace_used: bool
+    full_window: bool
+    ready: bool
+    message: str
