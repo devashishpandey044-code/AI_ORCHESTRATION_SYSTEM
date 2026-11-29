@@ -15,6 +15,7 @@ from app.api import (
     goals,
     health,
     intake,
+    intake_constraints,
     life_model,
     methods,
     onboarding,
@@ -70,6 +71,7 @@ def create_app() -> FastAPI:
     app.include_router(constraints.router)
     app.include_router(intake.router)
     app.include_router(intake.obstacles_router)
+    app.include_router(intake_constraints.router)
     app.include_router(classify.router)
     app.include_router(ui.router)
     app.mount("/ui", StaticFiles(directory=ui.UI_DIR), name="ui")
