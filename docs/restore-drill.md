@@ -29,6 +29,7 @@ There are no separate dump files to manage.
    import os
    from sqlalchemy import create_engine, text
    from app.core.config import normalize_database_url
+
    engine = create_engine(normalize_database_url(os.environ["RESTORE_URL"]))
    with engine.connect() as c:
        print("migration:", c.execute(text("select version_num from alembic_version")).scalar())
