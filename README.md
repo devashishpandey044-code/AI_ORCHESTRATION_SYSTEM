@@ -1,3 +1,5 @@
+<img src="app/ui/logo.svg" width="72" alt="AI Life Orchestrator logo">
+
 # AI Life Orchestrator
 
 A planning app that learns how your week actually works, finds what keeps getting in your way,
