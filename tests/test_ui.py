@@ -48,3 +48,13 @@ def test_the_script_never_builds_markup_from_text():
 def test_the_page_only_talks_to_its_own_server():
     code = Path(UI_DIR / "app.js").read_text()
     assert "http://" not in code and "https://" not in code
+
+
+def test_the_logo_is_served_and_used_as_the_favicon(client):
+    res = client.get("/ui/logo.svg")
+    assert res.status_code == 200
+    assert res.headers["content-type"].startswith("image/svg+xml")
+    assert "<script" not in res.text
+    html = (UI_DIR / "index.html").read_text()
+    assert 'rel="icon" href="/ui/logo.svg"' in html
+    assert 'src="/ui/logo.svg"' in html
