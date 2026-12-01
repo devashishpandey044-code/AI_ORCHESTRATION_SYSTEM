@@ -43,7 +43,7 @@ def create_app() -> FastAPI:
     settings.validate_for_runtime()
     setup_logging(settings.log_level)
 
-    app = FastAPI(title=settings.app_name, version="0.1.0")
+    app = FastAPI(title=settings.app_name, version="1.0.0")
 
     @app.middleware("http")
     async def log_requests(request: Request, call_next):
